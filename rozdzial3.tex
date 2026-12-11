@@ -274,8 +274,7 @@ platformę węzła wybrano układ ESP32-S3.
 \subsection{Kamera}
 
 W~węzłach zastosowano moduły kamer DCX-OV5640 z~sensorem OV5640
-[TODO odwołanie]. Producent deklaruje kąt widzenia $120^\circ$
-[TODO: kąt poziomy czy przekątny?]. Kamera pracuje w~rozdzielczości
+[TODO odwołanie]. Producent deklaruje kąt widzenia po przekątnej $120^\circ$. Kamera pracuje w~rozdzielczości
 QVGA ($320 \times 240$) w~odcieniach szarości, z~sygnałem zegarowym
 XCLK o~częstotliwości 20~MHz.
 
@@ -300,7 +299,14 @@ $\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie.
 
 Węzeł zbudowano na płytce Goouuu Tech ESP32-S3-CAM~[TODO odwołanie]
 w~wersji N16R8, z~16~MB pamięci flash i~8~MB pamięci PSRAM.
-Płytka jest programowana przez USB. [TODO: złącza płytki.]
+Płytka ma dwa złącza USB-C. Pierwsze, oznaczone TTL, jest połączone
+z~portem szeregowym UART układu przez konwerter USB--UART. Drugie,
+oznaczone OTG, jest połączone bezpośrednio z~interfejsem USB układu
+ESP32-S3, który domyślnie obsługuje wbudowany kontroler USB Serial/JTAG
+\cite{espressif_idf_usb_serial_jtag}. Przez oba złącza można wgrywać
+program i~zasilać płytkę. Na płytce znajdują się też przyciski BOOT
+i~RST (reset), złącze taśmy kamery, gniazdo karty microSD oraz goldpiny
+z~wyprowadzeniami GPIO i~zasilania.
 
 Rozważano również zaprojektowanie własnej płytki węzła. Zrezygnowano
 z~tego ze względu na czas i~koszt, a~gotowe moduły spełniały wymagania
@@ -345,8 +351,7 @@ sąsiednich kamer nakładają się o~ok.~$16^\circ$. Dzięki temu obiekt znajduj
     między kamerami, występują martwe strefy}
   \label{fig:rozmieszczenie-kamer}
 \end{figure}
-% TODO: rysunek – sześciokąt, 6 kamer, kliny pól widzenia 76°, obszary
-% nakładania, martwe strefy, wymiary r i d_min.
+
 \subsection{Martwe strefy}
 Kamery są zamontowane na krawędziach robota, a~nie w~jednym punkcie, co skutkuje matrwymi strefami między kamerami blisko robota. Skrajne krawędzie sąsiednich kamer przecinają się w~odległości od środka robota
 \begin{equation}
