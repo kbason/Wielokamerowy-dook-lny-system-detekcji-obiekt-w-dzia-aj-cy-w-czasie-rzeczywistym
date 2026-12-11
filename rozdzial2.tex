@@ -30,7 +30,7 @@ umieszczony wewnątrz większego urządzenia \cite{marwedel_2021}. Wykonuje
 jedno, z~góry określone zadanie przy ograniczonej pamięci, mocy obliczeniowej
 i~energii, często z~wymaganiami czasowymi \cite{marwedel_2021}.
 
-\subsubsection*{Mikrokontroler i~układ SoC}
+\subsection{Mikrokontroler i~układ SoC}
 
 W~mikroprocesorze (ang.~\textit{microprocessor unit}, MPU) pamięć i~układy
 peryferyjne są osobnymi układami scalonymi. Mikrokontroler
@@ -45,7 +45,7 @@ producenci opisują mikrokontrolery z~wbudowanym Wi-Fi jako SoC oparte na
 mikrokontrolerze \cite{espressif_esp32s3_ds}. Do tej grupy należy ESP32-S3,
 opisany w~podrozdz.~\ref{sec:wezel}.
 
-\subsubsection*{Hierarchia pamięci}
+\subsection{Hierarchia pamięci}
 
 Ze względu na wysoki koszt szybkiej pamięci oraz niższą szybkość pamięci o dużej pojemności, pamięć komputera organizuje się hierarchicznie: im bliżej rdzenia, tym jest mniejsza i szybsza
 \cite{hennessy_2019}, \cite{marwedel_2021}.
@@ -88,7 +88,7 @@ tablice -- wagi sieci neuronowej lub tablicę przekodowań obrazu -- są więc
 wrażliwe na rozmiar pamięci podręcznej i~na to, w~której pamięci leżą dane.
 Widać to w~pomiarach w~podrozdz.~\ref{sec:wydajnosc}.
 
-\subsubsection*{Instrukcje wektorowe SIMD}
+\subsection{Instrukcje wektorowe SIMD}
 
 Instrukcje SIMD (ang.~\textit{single instruction, multiple data}) wykonują
 tę samą operację na kilku danych naraz, zapisanych w~jednym szerokim rejestrze
@@ -109,7 +109,7 @@ Espressif jest ESP-NN \cite{espressif_espnn}, która w~ESP32-S3 korzysta
 z~rozszerzenia PIE (ang.~\textit{Processor Instruction Extensions})
 \cite{espressif_esp32s3_trm}.
 
-\subsubsection*{Bezpośredni dostęp do pamięci}
+\subsection{Bezpośredni dostęp do pamięci}
 
 Kontroler DMA (ang.~\textit{direct memory access}) przesyła dane między
 peryferium a~pamięcią bez udziału procesora, który w~tym czasie może liczyć
@@ -121,7 +121,7 @@ i~obliczenia idą wtedy równolegle, ale przetwarzana klatka ma już swój
 ,,wiek'' -- od jej rejestracji minęło trochę czasu. Ten wiek wchodzi
 w~opóźnienie systemu (podrozdz.~\ref{sec:wydajnosc}).
 
-\subsubsection*{Systemy czasu rzeczywistego i~RTOS}
+\subsection{Systemy czasu rzeczywistego i~RTOS}
 
 System czasu rzeczywistego to system, którego poprawność zależy nie tylko od
 wyniku, lecz także od chwili, w~której wynik powstaje
@@ -152,60 +152,499 @@ oddzielić obliczenia od obsługi sieci i~kamery
 % ---------------------------------------------------------------------
 \section{Detekcja obiektów na mikrokontrolerach}
 \label{sec:detekcja-mcu}
-% - Detekcja obiektów (klasa + położenie) a klasyfikacja obrazu.
-% - Klasyczne detektory: SSD, YOLO – prostokąty, dużo pamięci i obliczeń.
-% - TinyML: ograniczenia (setki kB RAM, brak GPU, kilkaset MHz).
-% - FOMO (Faster Objects, More Objects):
-%   - zamiast prostokątów zwraca centroidy na siatce,
-%   - wyjście: mapa komórek (96x96, redukcja 8x -> siatka 12x12),
-%   - każda komórka ma prawdopodobieństwo klasy,
-%   - wycięta część MobileNetV2 (bez głowy klasyfikacyjnej).
-% - Zalety FOMO: wystarczy położenie (kierunek). Wady: brak rozmiaru
-%   obiektu, bliskie obiekty zlewają się w jedną komórkę.
-% - Porównanie z alternatywami na MCU (mniejsze YOLO, person detection
-%   Espressif) – dlaczego nie one.
-% - Kwantyzacja int8 (zwięźle, ok. 1 strona):
-%   - float32 vs int8; kwantyzacja po treningu:
-%     q = round(x/scale) + zero_point,
-%   - zyski: 4x mniejszy model, arytmetyka całkowita, SIMD;
-%     koszty: niewielki spadek dokładności, zbiór kalibracyjny,
-%   - dlaczego na MCU int8 to praktycznie jedyny rozsądny wybór,
-%   - opcjonalnie: liczba MAC (FOMO MobileNetV2 0.1, 96x96x1
-%     ≈ 3,5 mln MAC – wyliczenie własne).
-% - Tab.: FOMO / SSD / YOLO – wyjście, rozmiar modelu, RAM, czy mieści
-%   się na MCU.
-% Stan: ✅ (teoria)
+% Stan: ✅ tekst (v2 skrócona, 2026-12-10).
+% ⏳ [TODO] w 2.2.5 – źródło sposobu liczenia F1 dla FOMO w Edge Impulse.
+% Do sprawdzenia w kodzie SDK Edge Impulse: jak dokładnie łączone są
+% sąsiednie komórki mapy w jeden obiekt (tu opisane ogólnie, zgodnie
+% z dokumentacją: obrys zaznaczonych komórek).
+
+Detekcja obiektów, w~odróżnieniu od klasyfikacji obrazu, zwraca dla
+każdego obiektu nie tylko klasę, lecz także położenie, zwykle w~postaci
+prostokąta otaczającego (ang.~\textit{bounding box}) \cite{zou_2023}. Do
+wyznaczenia kierunku do obiektu wystarczy jednak położenie jego środka,
+co pozwala zastosować znacznie prostszy detektor.
+
+\subsection{Sieci MobileNet}
+\label{subsec:mobilenet}
+
+Współczesne detektory są zbudowane ze splotowych sieci neuronowych
+(ang.~\textit{convolutional neural network}, CNN) \cite{zou_2023}. Sieci
+MobileNet zastępują zwykły splot splotem rozdzielnym w~głębokości
+(ang.~\textit{depthwise separable convolution}): każdy kanał wejściowy
+jest filtrowany osobnym filtrem $D_K \times D_K$, a~potem splot
+$1 \times 1$ łączy kanały w~$N$ map wyjściowych. Liczba operacji MAC
+(podrozdział~\ref{sec:mcu-soc}) maleje względem zwykłego splotu
+w~stosunku \cite{howard_2017}
+\begin{equation}
+  \frac{K_\mathrm{r}}{K_\mathrm{s}} = \frac{1}{N} + \frac{1}{D_K^2} ,
+  \label{eq:koszt-rozdzielny}
+\end{equation}
+czyli dla filtrów $3 \times 3$ 8--9 razy, przy niewielkim spadku
+dokładności \cite{howard_2017}. Mnożnik szerokości
+$\alpha_\mathrm{w} \in (0, 1]$ zmniejsza liczbę kanałów w~każdej warstwie,
+a~liczba obliczeń i~parametrów maleje w~przybliżeniu
+$\alpha_\mathrm{w}^2$-krotnie \cite{howard_2017}. Sieć MobileNetV2 jest
+zbudowana z~bloków odwróconego residuum (ang.~\textit{inverted
+residual}): wąska reprezentacja jest rozszerzana splotem $1 \times 1$,
+filtrowana splotem w~głębokości i~rzutowana z~powrotem splotem
+$1 \times 1$ bez funkcji nieliniowej \cite{sandler_2018}. Sieć ta jest
+podstawą metody FOMO (\ref{subsec:fomo}).
+
+\subsection{Detektory zwracające prostokąty}
+\label{subsec:detektory}
+
+Detektory dwuetapowe, np. Faster R-CNN, najpierw wskazują obszary,
+w~których może znajdować się obiekt, a~następnie klasyfikują każdy
+z~nich \cite{ren_2015}. Detektory jednoetapowe, np. YOLO i~SSD,
+przewidują prostokąty i~klasy w~jednym przebiegu sieci, a~nadmiarowe,
+nakładające się wyniki usuwają algorytmem tłumienia niemaksymalnego
+(ang.~\textit{non-maximum suppression}, NMS) \cite{redmon_2016,liu_2016}.
+Detektor CenterNet reprezentuje obiekt środkiem prostokąta, czyli
+lokalnym maksimum mapy cieplnej, i~nie wymaga NMS \cite{zhou_2019}.
+
+Detektory prostokątów są duże nawet z~siecią MobileNet
+(tab.~\ref{tab:detektory}): SSD z~wejściem $300 \times 300$ ma 6,8~mln
+parametrów i~wykonuje 1,2~mld operacji MAC na obraz \cite{howard_2017}.
+Gotowy detektor pieszych dla ESP32-S3 z~biblioteki ESP-DL ma wejście
+$224 \times 224 \times 3$, a~samo wykonanie sieci trwa ok.~113~ms
+\cite{espressif_pedestrian_detect}.
+
+\begin{table}[htbp]
+\centering
+\caption{Porównanie detektorów obiektów (opracowanie własne na podstawie
+\cite{ren_2015,liu_2016,redmon_2016,zhou_2019,howard_2017,edgeimpulse_fomo})}
+\label{tab:detektory}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm}
+  >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.2cm}
+  >{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+\textbf{Detektor} & \textbf{Wynik} & \textbf{Przetwarzanie wyniku}
+& \textbf{Przykładowy rozmiar} \\
+\midrule
+Faster R-CNN & prostokąty i~klasy & NMS
+& 6,1~mln param., 25,2~mld MAC\textsuperscript{a} \\
+SSD & prostokąty i~klasy & NMS
+& 6,8~mln param., 1,2~mld MAC\textsuperscript{a} \\
+YOLO & prostokąty i~klasy (siatka $S \times S$) & NMS & -- \\
+CenterNet & środki obiektów i~rozmiary prostokątów
+& lokalne maksima mapy & -- \\
+FOMO & centroidy na siatce komórek & próg i~obrys zaznaczonych komórek
+& ok.~240~kB RAM\textsuperscript{b} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+{\footnotesize \textsuperscript{a}~z~siecią MobileNet, wejście
+$300 \times 300$ \cite{howard_2017};
+\textsuperscript{b}~MobileNetV2 $\alpha_\mathrm{w} = 0{,}35$, wejście
+$96 \times 96$ w~odcieniach szarości, mikrokontroler Cortex-M7, dane
+producenta \cite{edgeimpulse_fomo}.}
+\end{table}
+
+\subsection{Uczenie maszynowe na mikrokontrolerach}
+\label{subsec:tinyml}
+
+TinyML (ang.~\textit{tiny machine learning}) to dziedzina na styku
+systemów wbudowanych i~uczenia maszynowego. Procesory wbudowane mają
+100--1000 razy mniejszą moc obliczeniową i~pamięć niż ich odpowiedniki
+w~urządzeniach mobilnych \cite{david_2021}. W~bibliotece TensorFlow Lite
+Micro (TFLM) interpreter odczytuje model zapisany w~formacie FlatBuffer
+i~wykonuje kolejne operacje. Aplikacja przekazuje bibliotece jeden ciągły
+obszar pamięci, tzw. arenę (ang.~\textit{tensor arena}), a~pamięć jest
+przydzielana tylko podczas inicjalizacji. Tensory, które nie są potrzebne
+jednocześnie, dzielą w~arenie to samo miejsce \cite{david_2021}, więc jej
+rozmiar zależy od największego chwilowego zapotrzebowania sieci.
+Domyślne implementacje operacji można zastąpić zoptymalizowanymi, np.
+z~biblioteki ESP-NN \cite{david_2021,espressif_espnn}. Umiejscowienie
+areny w~pamięci węzła opisano w~podrozdziale~\ref{sec:oprogramowanie-wezla}.
+
+\subsection{Metoda FOMO}
+\label{subsec:fomo}
+
+FOMO (ang.~\textit{Faster Objects, More Objects}) to metoda detekcji
+opracowana przez firmę Edge Impulse dla urządzeń o~bardzo małych zasobach.
+Jest opisana w~dokumentacji producenta, a~nie w~recenzowanej publikacji,
+więc podane niżej osiągi są deklaracjami producenta \cite{edgeimpulse_fomo}.
+
+Budowę modelu przedstawiono na rys.~\ref{fig:fomo}. Sieć MobileNetV2 jest
+obcięta na warstwie \texttt{block\_6\_expand\_relu}, na której mapa cech
+jest 8~razy mniejsza od obrazu, np. obraz $96 \times 96$ daje siatkę
+$12 \times 12$. Każda komórka siatki działa jak osobny klasyfikator, który
+rozstrzyga, czy w~jej obszarze jest obiekt danej klasy, czy tło. Model
+uczy się na centroidach obiektów, a~komórkom z~obiektem nadaje się
+w~funkcji straty domyślnie 100~razy większą wagę, bo większość komórek
+zawiera tło. Podczas wnioskowania komórki z~prawdopodobieństwem powyżej
+progu wskazują obiekty, a~środek obszaru zaznaczonych komórek przyjmuje
+się za położenie obiektu \cite{edgeimpulse_fomo}.
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: imgs/fomo_schemat.tex (TikZ, standalone) -> PDF.
+  \includegraphics[width=\textwidth]{imgs/fomo_schemat.pdf}
+  \caption{Budowa modelu FOMO dla obrazu $96 \times 96$ i~$K$~klas.
+    Każda komórka mapy $12 \times 12$ odpowiada obszarowi $8 \times 8$
+    pikseli obrazu i~zawiera prawdopodobieństwa $K$~klas oraz tła
+    (opracowanie własne na podstawie \cite{edgeimpulse_fomo})}
+  \label{fig:fomo}
+\end{figure}
+
+FOMO, podobnie jak CenterNet, opisuje obiekt punktem na mapie
+o~zmniejszonej rozdzielczości, ale nie wyznacza jego rozmiaru
+\cite{zhou_2019,edgeimpulse_fomo}. Położenie obiektu jest znane
+z~dokładnością do jednej komórki, czyli 8~pikseli obrazu wejściowego.
+Obiektów, których centroidy wypadają w~tej samej komórce, nie da się
+rozróżnić \cite{edgeimpulse_fomo}, a~metoda działa lepiej, gdy obiekty mają
+podobną wielkość \cite{edgeimpulse_fomo_tutorial}. Według producenta model
+z~siecią MobileNetV2 $\alpha_\mathrm{w} = 0{,}35$ i~wejściem $96 \times 96$
+w~odcieniach szarości osiąga 30 klatek na sekundę na mikrokontrolerze
+Cortex-M7 przy ok.~240~kB pamięci RAM \cite{edgeimpulse_fomo}. Wpływ
+rozmiaru komórki na dokładność kątową omówiono
+w~podrozdziale~\ref{sec:rozmieszczenie}.
+
+\subsection{Kwantyzacja i~miary jakości detekcji}
+\label{subsec:kwantyzacja}
+
+Sieci trenuje się na liczbach zmiennoprzecinkowych 32-bitowych (float32),
+a~na mikrokontrolerach wagi i~aktywacje zamienia się zwykle na liczby
+całkowite 8-bitowe (int8). Stosuje się do tego odwzorowanie afiniczne
+\cite{jacob_2018}
+\begin{equation}
+  r = S\,(q - Z) ,
+  \label{eq:kwantyzacja}
+\end{equation}
+\noindent gdzie $r$ to wartość rzeczywista, $q$ -- wartość skwantowana,
+$S$ -- skala, a~$Z$ -- punkt zerowy, czyli liczba całkowita odpowiadająca
+$r = 0$. W~TensorFlow Lite wagi są kwantowane symetrycznie ($Z = 0$),
+z~osobną skalą dla każdego kanału wyjściowego splotu, a~aktywacje
+asymetrycznie, z~jedną skalą na cały tensor \cite{litert_quant_spec}.
+Iloczyny liczb 8-bitowych sumuje się w~akumulatorze 32-bitowym, więc cała
+sieć jest wykonywana bez arytmetyki zmiennoprzecinkowej \cite{jacob_2018}.
+Wagi zajmują 4~razy mniej pamięci \cite{krishnamoorthi_2018}, a~w~128-bitowym
+rejestrze SIMD mieści się 16 wartości int8 zamiast 4 wartości float32
+(podrozdział~\ref{sec:mcu-soc}). Przy kwantyzacji po treningu
+(ang.~\textit{post-training quantization}, PTQ) zakresy aktywacji szacuje
+się na reprezentatywnym zbiorze danych \cite{litert_ptq}. Dla wielu sieci
+splotowych dokładność różni się wtedy od modelu float32 o~mniej niż 2
+punkty procentowe \cite{krishnamoorthi_2018}. Sposób kwantyzacji modelu
+użytego w~pracy opisano w~podrozdziale~\ref{sec:zbior-trening}.
+
+Jakość detekcji opisuje się precyzją $P$, czułością $R$ i~miarą $F_1$
+\cite{goodfellow_2016}:
+\begin{equation}
+  P = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}} , \qquad
+  R = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}} , \qquad
+  F_1 = \frac{2PR}{P + R} ,
+  \label{eq:miary}
+\end{equation}
+\noindent gdzie TP to detekcje poprawne, FP -- detekcje fałszywe, a~FN
+-- obiekty pominięte. Detektory prostokątów porównuje się z~oznaczeniami
+na podstawie pokrycia prostokątów (IoU) \cite{zou_2023}. FOMO nie zwraca
+prostokątów, dlatego detekcje dopasowuje się według położenia centroidów
+[TODO: źródło -- sposób liczenia $F_1$ dla FOMO w~Edge Impulse]. Wyniki
+modelu przedstawiono w~podrozdziale~\ref{sec:jakosc-detekcji}.
 
 
 % ---------------------------------------------------------------------
 \section{Model kamery i~kalibracja}
 \label{sec:model-kamery}
-% - Model otworkowy (pinhole): rzutowanie punktu 3D na płaszczyznę obrazu.
-% - Macierz parametrów wewnętrznych K: fx, fy, cx, cy.
-% - Dystorsja radialna (k1, k2, k3) i styczna (p1, p2) – wzory,
-%   dystorsja beczkowa/poduszkowa.
-% - Parametry zewnętrzne: obrót R i przesunięcie t.
-% - Kalibracja szachownicą (metoda Zhanga), minimalizacja błędu
-%   reprojekcji; RMS reprojekcji jako miara jakości.
-% - HFOV = 2*atan(W / (2*fx)).
-% - Kierunek promienia z piksela: x_n = (u - cx)/fx -> azymut atan(x_n).
-% - Rys.: model otworkowy. Rys.: przykład dystorsji beczkowej.
-% Stan: ✅ (teoria)
+% Stan: ✅ tekst (v2 skrócona, 2026-12-10). Oznaczenia (u, f_x, c_x, x_n,
+% alfa) zgodne ze wzorami w 3.2 (eq:hfov-pomiar) i 3.3
+% (eq:rozdzielczosc-katowa).
+
+Wyznaczenie kierunku do obiektu na podstawie jego położenia na obrazie
+wymaga modelu rzutowania kamery, modelu zniekształceń obiektywu oraz ich
+parametrów, wyznaczanych w~procesie kalibracji.
+
+\subsection{Model otworkowy}
+\label{subsec:model-otworkowy}
+
+W~modelu otworkowym (ang.~\textit{pinhole camera model}) wszystkie
+promienie biegną przez jeden punkt -- środek rzutowania $C$
+\cite{hartley_2004}. Oś $Z_c$ układu kamery pokrywa się z~osią optyczną,
+oś $X_c$ jest skierowana w~prawo, a~oś $Y_c$ w~dół \cite{opencv_calib3d}.
+Punkt $P = (X_c, Y_c, Z_c)$ rzutuje się na współrzędne znormalizowane
+$(x, y)$, a~potem na współrzędne piksela $(u, v)$
+\cite{hartley_2004,opencv_calib3d}:
+\begin{equation}
+  x = \frac{X_c}{Z_c}, \quad y = \frac{Y_c}{Z_c}, \qquad
+  u = f_x\,x + c_x, \quad v = f_y\,y + c_y ,
+  \label{eq:rzut-otworkowy}
+\end{equation}
+\noindent gdzie $f_x$, $f_y$ to ogniskowa wyrażona w~pikselach, osobno dla
+każdej osi obrazu, a~$(c_x, c_y)$ to punkt główny, w~którym oś optyczna
+przecina obraz. Parametry te tworzą macierz kamery
+\begin{equation}
+  \mathbf{K} =
+  \begin{bmatrix}
+    f_x & 0   & c_x \\
+    0   & f_y & c_y \\
+    0   & 0   & 1
+  \end{bmatrix} .
+  \label{eq:macierz-k}
+\end{equation}
+Położenie punktu w~układzie kamery wynika z~jego położenia w~układzie
+świata (np. robota) po obrocie $\mathbf{R}$ i~przesunięciu $\mathbf{t}$,
+które są parametrami zewnętrznymi kamery
+\cite{opencv_calib3d,hartley_2004}.
+
+Wszystkie punkty leżące na promieniu wychodzącym ze środka rzutowania
+trafiają w~ten sam piksel (rys.~\ref{fig:model-otworkowy}), więc piksel
+wyznacza tylko promień, a~nie punkt w~przestrzeni \cite{hartley_2004}.
+Z~obrazu z~jednej kamery można zatem wyznaczyć kierunek do obiektu, ale
+nie jego odległość. Dlatego system opisany w~pracy podaje azymut obiektu
+(\ref{sec:wymagania}).
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: imgs/model_otworkowy.tex (TikZ, standalone) -> PDF.
+  \includegraphics[width=0.5\textwidth]{imgs/model_otworkowy.pdf}
+  \caption{Model otworkowy kamery w~widoku z~góry. Wszystkie punkty
+    leżące na promieniu $CP$ rzutują się na ten sam piksel $u$, więc
+    z~jednego obrazu można wyznaczyć kierunek $\alpha$ do punktu, ale
+    nie jego odległość (opracowanie własne na podstawie
+    \cite{hartley_2004})}
+  \label{fig:model-otworkowy}
+\end{figure}
+
+\subsection{Dystorsja obiektywu}
+\label{subsec:dystorsja}
+
+Rzeczywiste obiektywy zniekształcają obraz, głównie radialnie, a~w~mniejszym
+stopniu stycznie \cite{opencv_calib3d}. W~modelu Browna--Conrady'ego,
+stosowanym w~bibliotece OpenCV, współrzędne znormalizowane $(x, y)$
+przechodzą we współrzędne zniekształcone $(x_d, y_d)$
+\cite{opencv_calib3d,brown_1966}:
+\begin{equation}
+  \begin{aligned}
+    x_d &= x \left(1 + k_1 r^2 + k_2 r^4 + k_3 r^6\right)
+          + 2 p_1 x y + p_2 \left(r^2 + 2x^2\right) , \\
+    y_d &= y \left(1 + k_1 r^2 + k_2 r^4 + k_3 r^6\right)
+          + p_1 \left(r^2 + 2y^2\right) + 2 p_2 x y ,
+  \end{aligned}
+  \label{eq:dystorsja}
+\end{equation}
+\noindent gdzie $r^2 = x^2 + y^2$, $k_1, k_2, k_3$ to współczynniki
+dystorsji radialnej, a~$p_1, p_2$ -- stycznej. Współrzędne piksela oblicza
+się dalej ze wzoru~\eqref{eq:rzut-otworkowy}. Przy $k_1 < 0$ obraz jest
+zwykle ściskany przy krawędziach (dystorsja beczkowa), a~przy $k_1 > 0$
+rozciągany (dystorsja poduszkowa) \cite{opencv_calib3d}
+(rys.~\ref{fig:dystorsja}). Model ten dobrze opisuje obiektywy zwykłe
+i~szerokokątne, ale nie obiektywy typu rybie oko, dla których stosuje się
+np. model Kannali i~Brandta \cite{kannala_2006}.
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: scripts/dystorsja.py (matplotlib) -> PDF.
+  \includegraphics[width=0.8\textwidth]{imgs/dystorsja.pdf}
+  \caption{Prostokątna siatka odwzorowana przez obiektyw: a)~bez
+    dystorsji, b)~z~dystorsją beczkową, c)~z~dystorsją poduszkową
+    (opracowanie własne, wzór~\eqref{eq:dystorsja} z~$k_2 = k_3
+    = p_1 = p_2 = 0$)}
+  \label{fig:dystorsja}
+\end{figure}
+
+\subsection{Kalibracja metodą Zhanga}
+\label{subsec:kalibracja-zhang}
+
+Kalibracja wewnętrzna polega na wyznaczeniu macierzy $\mathbf{K}$
+i~współczynników dystorsji. W~metodzie Zhanga kamera obserwuje płaski
+wzorzec, np. szachownicę, w~co najmniej dwóch różnych położeniach, przy
+czym ruchu kamery ani wzorca nie trzeba znać. Na każdym zdjęciu wykrywa
+się punkty wzorca i~wyznacza homografię między płaszczyzną wzorca
+a~obrazem. Z~homografii oblicza się parametry wewnętrzne w~postaci
+zamkniętej, a~następnie dopracowuje wszystkie parametry, łącznie
+z~dystorsją, minimalizując błąd reprojekcji metodą Levenberga--Marquardta
+\cite{zhang_2000}. Jakość kalibracji opisuje średniokwadratowy błąd
+reprojekcji
+\begin{equation}
+  E_\mathrm{RMS} = \sqrt{\frac{1}{N} \sum_{j=1}^{N}
+    \left\lVert \mathbf{p}_j - \hat{\mathbf{p}}_j \right\rVert^2} ,
+  \label{eq:rms-reprojekcji}
+\end{equation}
+\noindent gdzie $\mathbf{p}_j$ to położenie $j$-tego punktu wykryte na
+obrazie, $\hat{\mathbf{p}}_j$ -- położenie obliczone z~modelu, a~$N$ --
+liczba punktów na wszystkich zdjęciach. Biblioteka OpenCV zwraca tę
+wartość jako wynik kalibracji \cite{opencv_calib3d}. Współczynniki
+dystorsji nie zależą od rozdzielczości obrazu, ale macierz kamery trzeba
+przeskalować, gdy rozdzielczość pracy różni się od rozdzielczości
+kalibracji \cite{opencv_calib_tutorial}. Kalibrację kamer systemu opisano
+w~podrozdziale~\ref{sec:kalibracja-wewn}.
+
+\subsection{Korekcja dystorsji i~zmiana rozdzielczości obrazu}
+\label{subsec:korekcja-dystorsji}
+
+Obraz bez dystorsji tworzy się metodą odwzorowania wstecznego: dla
+każdego piksela obrazu wyjściowego oblicza się jego położenie w~obrazie
+źródłowym i~stamtąd pobiera wartość, dzięki czemu nie powstają dziury
+\cite{szeliski_2022}. Piksel wyjściowy przelicza się na współrzędne
+znormalizowane nową macierzą $\mathbf{K}_\mathrm{new}$, zniekształca
+wzorem~\eqref{eq:dystorsja} i~rzutuje na obraz źródłowy macierzą
+$\mathbf{K}$. Mapę współrzędnych oblicza się raz, a~potem stosuje do
+każdej klatki \cite{opencv_calib3d}. Jest to więc tablica przekodowań
+(LUT), dzięki której w~każdej klatce zostaje tylko odczyt tablicy
+i~interpolacja (\ref{sec:lut}). Wartość w~położeniu $(x_s, y_s)$, które
+nie trafia w~środek piksela, wyznacza się interpolacją dwuliniową
+\cite{szeliski_2022}:
+\begin{equation}
+  I(x_s, y_s) = (1-a)(1-b)\, I_{00} + a(1-b)\, I_{10}
+              + (1-a)\,b\, I_{01} + a\,b\, I_{11} ,
+  \label{eq:interpolacja}
+\end{equation}
+\noindent gdzie $a$, $b$ to części ułamkowe współrzędnych $x_s$, $y_s$,
+a~$I_{ij}$ -- wartości czterech sąsiednich pikseli.
+
+Macierz $\mathbf{K}_\mathrm{new}$ dobiera się jako kompromis: funkcja
+\texttt{getOptimalNewCameraMatrix} biblioteki OpenCV pozwala przyciąć
+obraz tak, by zawierał tylko poprawne piksele, albo zachować wszystkie
+piksele źródłowe kosztem pustych obszarów w~rogach \cite{opencv_calib3d}.
+Ta sama tablica może jednocześnie zmienić rozdzielczość obrazu. Przy
+skalowaniu $s_x$-krotnym w~poziomie i~$s_y$-krotnym w~pionie
+\begin{equation}
+  f_x' = s_x f_x , \quad f_y' = s_y f_y , \quad
+  c_x' = s_x \left(c_x + \tfrac{1}{2}\right) - \tfrac{1}{2} , \quad
+  c_y' = s_y \left(c_y + \tfrac{1}{2}\right) - \tfrac{1}{2} ,
+  \label{eq:skalowanie-k}
+\end{equation}
+\noindent gdzie składnik $\tfrac{1}{2}$ wynika z~tego, że współrzędne
+pikseli wskazują ich środki. Gdy $s_x \neq s_y$, proporcje obrazu się
+zmieniają, np. z~4:3 na 1:1, ale model otworkowy nadal obowiązuje, bo
+dopuszcza różne ogniskowe $f_x$ i~$f_y$.
+
+\subsection{Kierunek do obiektu i~kąt widzenia}
+\label{subsec:kierunek}
+
+Na obrazie bez dystorsji kąt $\alpha$ między osią optyczną a~rzutem
+kierunku do obiektu na płaszczyznę poziomą spełnia
+$\tan\alpha = X_c / Z_c$ (rys.~\ref{fig:model-otworkowy}), więc ze
+wzoru~\eqref{eq:rzut-otworkowy}
+\begin{equation}
+  x_n = \frac{u - c_x}{f_x} , \qquad \alpha = \arctan x_n .
+  \label{eq:kierunek}
+\end{equation}
+Gdy punkt główny leży w~środku obrazu o~szerokości $W$ pikseli, poziomy
+kąt widzenia wynosi
+\begin{equation}
+  \mathrm{HFOV} = 2 \arctan\left(\frac{W}{2 f_x}\right) .
+  \label{eq:hfov}
+\end{equation}
+Pomiar kąta widzenia kamer opisano w~podrozdziale~\ref{sec:wezel},
+a~zmienność kąta przypadającego na piksel
+w~podrozdziale~\ref{sec:rozmieszczenie}.
 
 
 % ---------------------------------------------------------------------
 \section{Fuzja danych w~systemach wielokamerowych}
 \label{sec:fuzja-teoria}
-% - Po co fuzja: kilka kamer widzi ten sam obiekt w obszarach nakładania.
-% - Wspólny układ odniesienia: detekcje z układu kamery -> układ robota.
-% - Asocjacja danych: czy dwie detekcje to ten sam obiekt (progi kątowe,
-%   odległość, czas).
-% - Łączenie detekcji: średnia ważona pewnością, wybór najlepszej itp.
-% - Synchronizacja czasowa: znaczniki czasu.
-% - Przegląd istniejących systemów wielokamerowych (systemy dookólne
-%   w samochodach, roboty mobilne) – krótko.
-% Stan: ✅ (teoria)
+% Stan: ✅ tekst (v2 skrócona, 2026-12-10). Teoria do 4.6 – parametry
+% własnego algorytmu (progi, okno czasu) opisać w 4.6, nie tutaj.
 
+Gdy pola widzenia kamer się nakładają, ten sam obiekt może zostać
+wykryty przez dwie kamery. Połączenie wyników wymaga wspólnego układu
+odniesienia, rozpoznania detekcji tego samego obiektu i~zestawienia
+detekcji z~tej samej chwili.
+
+\subsection{Fuzja danych i~kamery inteligentne}
+\label{subsec:fuzja-pojecie}
+
+Fuzja danych polega na łączeniu danych z~wielu czujników w~celu
+uzyskania dokładniejszej i~pełniejszej informacji, niż daje pojedynczy
+czujnik. Dane można łączyć na poziomie surowych pomiarów, cech albo
+decyzji podjętych osobno dla każdego czujnika \cite{hall_1997}.
+Samochodowe systemy widoku dookólnego łączą surowe obrazy z~czterech do
+sześciu szerokokątnych kamer: rozwiązanie opisane przez Zhanga i~in.
+składa obraz z~lotu ptaka z~czterech kamer na jednym procesorze
+sygnałowym \cite{zhang_2014}. Odmiennym podejściem są rozproszone kamery
+inteligentne (ang.~\textit{distributed smart cameras}), które nie
+dostarczają obrazu, lecz rozpoznają obiekty i~przekazują informację
+o~nich \cite{rinner_2008}. Łączy się wtedy wyniki, czyli fuzja odbywa się
+na poziomie decyzji. Tak zbudowano system opisany w~pracy
+(\ref{sec:wymagania}).
+
+\subsection{Wspólny układ odniesienia}
+\label{subsec:uklad-odniesienia}
+
+Kąt $\alpha$ z~wzoru~\eqref{eq:kierunek} trzeba przeliczyć do układu
+robota. Jeśli oś optyczna kamery $i$ jest obrócona względem osi $x_R$
+robota o~kąt $\psi_i$, a~oba kąty mierzy się w~tym samym kierunku
+obrotu, azymut obiektu wynosi
+\begin{equation}
+  \theta = \psi_i + \alpha .
+  \label{eq:azymut-robota}
+\end{equation}
+Przy osi $X_c$ skierowanej w~prawo (rys.~\ref{fig:model-otworkowy})
+dodatni kąt $\alpha$ oznacza obrót zgodny z~ruchem wskazówek zegara,
+patrząc z~góry, więc przy azymucie mierzonym w~przeciwnym kierunku znak
+$\alpha$ trzeba zmienić.
+
+Wzór~\eqref{eq:azymut-robota} jest dokładny tylko dla kamery w~środku
+robota. Kamera odległa o~$r$ od środka $O$ widzi obiekt $P$ pod innym
+kątem (rys.~\ref{fig:paralaksa}). Z~twierdzenia sinusów w~trójkącie $OCP$
+wynika, że różnica kierunków (paralaksa) spełnia
+\begin{equation}
+  \delta \leq \arcsin\frac{r}{d} ,
+  \label{eq:paralaksa}
+\end{equation}
+\noindent gdzie $d$ to odległość obiektu od środka robota. Błąd maleje
+z~odległością, ale bez jej znajomości nie da się go skorygować, a~dwie
+sąsiednie kamery widzą ten sam bliski obiekt pod nieco różnymi azymutami.
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: imgs/paralaksa.tex (TikZ, standalone) -> PDF.
+  \includegraphics[width=0.5\textwidth]{imgs/paralaksa.pdf}
+  \caption{Paralaksa kamery przesuniętej względem środka robota. Kierunek
+    $CP$ widziany przez kamerę różni się od kierunku $OP$ o~kąt $\delta$,
+    który maleje wraz z~odległością $d$ (opracowanie własne)}
+  \label{fig:paralaksa}
+\end{figure}
+
+\subsection{Asocjacja i~łączenie detekcji}
+\label{subsec:asocjacja}
+
+Asocjacja danych polega na rozstrzygnięciu, które pomiary pochodzą od
+tego samego obiektu. Zwykle rozpatruje się tylko pomiary, których różnica
+nie przekracza progu (bramkowanie, ang.~\textit{gating}), i~wybiera
+spośród nich najbliższego sąsiada \cite{barshalom_2011}. Różnicę
+azymutów trzeba przy tym sprowadzać do przedziału
+$(-180^\circ, 180^\circ]$. Średnia arytmetyczna kątów zawodzi: dla
+$350^\circ$ i~$10^\circ$ daje $180^\circ$, choć oba kierunki leżą blisko
+$0^\circ$. Średni kierunek wyznacza się więc z~sumy wektorów jednostkowych
+\cite{mardia_2000}, a~po przypisaniu im wag $w_i$, np. pewności detekcji,
+otrzymuje się średnią ważoną
+\begin{equation}
+  \bar{\theta} = \operatorname{atan2}\!\left(\sum_i w_i \sin\theta_i ,\;
+                 \sum_i w_i \cos\theta_i\right) .
+  \label{eq:srednia-katowa}
+\end{equation}
+Zamiast uśredniać, można też wybrać detekcję o~największej pewności.
+Algorytm fuzji zastosowany w~systemie opisano
+w~podrozdziale~\ref{sec:kalibracja-zewn-fuzja}.
+
+\subsection{Synchronizacja czasowa}
+\label{subsec:synchronizacja}
+
+Detekcje z~różnych kamer powstają w~różnych chwilach, a~każdy węzeł
+mierzy czas własnym zegarem. Zegary różnią się przesunięciem
+(ang.~\textit{offset}) i~szybkością chodu (ang.~\textit{drift})
+\cite{kopetz_2011}. Można je synchronizować z~zegarem wzorcowym, np.
+protokołem NTP (ang.~\textit{Network Time Protocol}) \cite{rfc5905}, albo
+szacować przesunięcie po stronie odbiorcy. W~metodzie Cristiana węzeł
+wysyła zapytanie w~chwili $t_0$, w~chwili $t_1$ otrzymuje czas wzorcowy
+$T$ i~szacuje bieżący czas wzorcowy jako $T + (t_1 - t_0)/2$, z~błędem
+nie większym niż połowa czasu obiegu \cite{cristian_1989}. Znacznik czasu
+powinien wskazywać chwilę wykonania zdjęcia, a~nie odebrania pakietu, bo
+czas przesyłania przez Wi-Fi jest zmienny (\ref{sec:protokoly}).
+
+Gdy robot obraca się z~prędkością kątową $\omega$, detekcję z~chwili $t_i$
+można przeliczyć na wspólną chwilę odniesienia $t_\mathrm{ref}$:
+\begin{equation}
+  \theta(t_\mathrm{ref}) = \theta(t_i) - \omega \left(t_\mathrm{ref} - t_i\right) ,
+  \label{eq:kompensacja-obrotu}
+\end{equation}
+\noindent gdzie $\omega$ i~$\theta$ mierzy się w~tym samym kierunku
+obrotu, a~przesunięcie robota się pomija. Filtrację i~śledzenie obiektów
+w~czasie, np. filtrem Kalmana \cite{barshalom_2011}, pominięto, ponieważ
+wykraczają poza zakres pracy.
 
 
 % ---------------------------------------------------------------------
@@ -223,7 +662,7 @@ dane do właściwego programu na podstawie numeru portu, ale różnią się tym,
 co gwarantują.
 % kurose_2021: podrozdz. 3.1.2 i 3.2
 
-\subsubsection*{Protokół TCP}
+\subsection{Protokół TCP}
 
 Przed wysłaniem danych TCP nawiązuje połączenie: obie strony wymieniają
 trzy segmenty (ang.~\textit{three-way handshake}) \cite{rfc9293}. Dane są
@@ -247,7 +686,7 @@ algorytm Nagle'a \cite{rfc896}; aplikacja może go wyłączyć
 % kurose_2021: podrozdz. 2.2.5 (HOL blocking przy HTTP/2) i 3.8 (QUIC) (?)
 % rfc896: cały dokument (krótki); rfc9293: podrozdz. 3.7.4
 
-\subsubsection*{Protokół UDP}
+\subsection{Protokół UDP}
 
 UDP jest znacznie prostszy. Każda wiadomość jest wysyłana jako osobny
 datagram, bez nawiązywania połączenia \cite{rfc768}. Nagłówek ma tylko
@@ -291,7 +730,7 @@ Typowe zastosowania & WWW, poczta, przesyłanie plików
 \end{tabularx}
 \end{table}
 
-\subsubsection*{Wybór protokołu dla danych czasu rzeczywistego}
+\subsection{Wybór protokołu dla danych czasu rzeczywistego}
 
 UDP jest właściwym wyborem dla aplikacji, które same chcą decydować, co
 i~kiedy wysłać, i~tolerują niewielkie straty danych \cite{kurose_2021}.
@@ -312,7 +751,7 @@ w~czasie pakiety z~różnych źródeł \cite{rfc3550}. Takie pola zastosowano
 w~pakiecie wysyłanym przez węzły (podrozdz.~\ref{sec:udp}).
 % rfc3550: podrozdz. 5.1 (pola sequence number i timestamp)
 
-\subsubsection*{Sieć Wi-Fi jako medium transmisyjne}
+\subsection{Sieć Wi-Fi jako medium transmisyjne}
 
 W~sieci Wi-Fi (IEEE~802.11) wszystkie urządzenia dzielą ten sam kanał
 radiowy. Przed nadaniem stacja nasłuchuje kanału i~odczekuje losowy czas,

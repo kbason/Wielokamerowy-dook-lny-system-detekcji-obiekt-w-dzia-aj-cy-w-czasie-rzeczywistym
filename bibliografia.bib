@@ -256,3 +256,722 @@ langid = {english}
   urldate = {2026-11-26},
   langid  = {english}
 }
+% zhang_2000: podrozdz. 2.1 (model, macierz A, wzór (1)),
+% 3.1-3.2 (rozw. zamknięte, LM, wzór (10)), 3.3 (dystorsja k1, k2, wzory (11)-(12))
+@article{zhang_2000,
+  author  = {Zhang, Zhengyou},
+  title   = {A Flexible New Technique for Camera Calibration},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {22},
+  number  = {11},
+  pages   = {1330--1334},
+  year    = {2000},
+  doi     = {10.1109/34.888718},
+  langid  = {english}
+}
+
+% hartley_2004: rozdz. 6.1 (kamera skończona, P = K[R|t]) (?),
+% 6.2.2 (rzut wsteczny punktu na półprostą) (?)
+@book{hartley_2004,
+  author    = {Hartley, Richard and Zisserman, Andrew},
+  title     = {Multiple View Geometry in Computer Vision},
+  edition   = {2},
+  publisher = {Cambridge University Press},
+  year      = {2004},
+  doi       = {10.1017/CBO9780511811685},
+  langid    = {english}
+}
+
+% brown_1966: dystorsja decentrująca (styczna) - cały artykuł
+@article{brown_1966,
+  author  = {Brown, Duane C.},
+  title   = {Decentering Distortion of Lenses},
+  journal = {Photogrammetric Engineering},
+  volume  = {32},
+  number  = {3},
+  pages   = {444--462},
+  year    = {1966},
+  langid  = {english}
+}
+
+% opencv_calib3d: sekcja „Detailed Description” (model otworkowy, macierz K,
+% model dystorsji, dystorsja beczkowa i poduszkowa)
+@online{opencv_calib3d,
+  author  = {{OpenCV}},
+  title   = {{Camera Calibration and 3D Reconstruction (calib3d)}},
+  url     = {https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html},
+  urldate = {2026-11-27},
+  langid  = {english}
+}
+
+% liu_2016: podrozdz. 2.1 (model SSD, domyślne prostokąty)
+@inproceedings{liu_2016,
+  author    = {Liu, Wei and Anguelov, Dragomir and Erhan, Dumitru and Szegedy, Christian
+               and Reed, Scott and Fu, Cheng-Yang and Berg, Alexander C.},
+  title     = {{SSD}: Single Shot MultiBox Detector},
+  booktitle = {Computer Vision -- ECCV 2016},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9905},
+  pages     = {21--37},
+  publisher = {Springer},
+  year      = {2016},
+  doi       = {10.1007/978-3-319-46448-0_2},
+  langid    = {english}
+}
+
+% redmon_2016: podrozdz. 2 (Unified Detection – siatka S x S, prostokąty i klasy)
+@inproceedings{redmon_2016,
+  author    = {Redmon, Joseph and Divvala, Santosh and Girshick, Ross and Farhadi, Ali},
+  title     = {You Only Look Once: Unified, Real-Time Object Detection},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {779--788},
+  year      = {2016},
+  doi       = {10.1109/CVPR.2016.91},
+  langid    = {english}
+}
+
+% sandler_2018: podrozdz. 3.3 (odwrócone residuum), 4 (współczynnik szerokości),
+% 6.2 i tab. 6 (SSD300, YOLOv2, MNetV2 + SSDLite: parametry i MAdd)
+@inproceedings{sandler_2018,
+  author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and Zhmoginov, Andrey
+               and Chen, Liang-Chieh},
+  title     = {{MobileNetV2}: Inverted Residuals and Linear Bottlenecks},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {4510--4520},
+  year      = {2018},
+  langid    = {english}
+}
+
+% david_2021: streszczenie i podrozdz. 1 (ograniczenia TinyML, 100-1000x, kilobajty pamięci)
+@inproceedings{david_2021,
+  author    = {David, Robert and Duke, Jared and Jain, Advait and Janapa Reddi, Vijay
+               and Jeffries, Nat and Li, Jian and Kreeger, Nick and Nappier, Ian
+               and Natraj, Meghna and Wang, Tiezhen and Warden, Pete and Rhodes, Rocky},
+  title     = {{TensorFlow Lite Micro}: Embedded Machine Learning for {TinyML} Systems},
+  booktitle = {Proceedings of Machine Learning and Systems 3 (MLSys 2021)},
+  year      = {2021},
+  langid    = {english}
+}
+
+% jacob_2018: podrozdz. 2.1 (schemat kwantyzacji, wzór (1)), 2.4 (akumulator i bias int32)
+@inproceedings{jacob_2018,
+  author    = {Jacob, Benoit and Kligys, Skirmantas and Chen, Bo and Zhu, Menglong
+               and Tang, Matthew and Howard, Andrew and Adam, Hartwig and Kalenichenko, Dmitry},
+  title     = {Quantization and Training of Neural Networks for Efficient
+               Integer-Arithmetic-Only Inference},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {2704--2713},
+  year      = {2018},
+  langid    = {english}
+}
+
+% krishnamoorthi_2018: wstęp (4x mniejszy model, 2-3x szybciej), 2.6 (per-channel),
+% 3.1 (PTQ, dane kalibracyjne), 3.2 (QAT), streszczenie pkt 1 (strata < 2%)
+@misc{krishnamoorthi_2018,
+  author        = {Krishnamoorthi, Raghuraman},
+  title         = {Quantizing deep convolutional networks for efficient inference: A whitepaper},
+  year          = {2018},
+  eprint        = {1806.08342},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1806.08342},
+  langid        = {english}
+}
+
+% edgeimpulse_fomo: sekcje „How does this work”, „Heat maps”, „Training on centroids”,
+% „Object weighting”, „MobileNet cut point”, wydajność (< 100 kB RAM, Cortex-M4F 80 MHz)
+@online{edgeimpulse_fomo,
+  author  = {{Edge Impulse}},
+  title   = {{FOMO: Object detection for constrained devices}},
+  url     = {https://docs.edgeimpulse.com/studio/projects/learning-blocks/blocks/object-detection/fomo},
+  urldate = {2026-11-27},
+  langid  = {english}
+}
+
+
+@inproceedings{hymel_2023,
+  author    = {Hymel, Shawn and Banbury, Colby and Situnayake, Daniel and
+               Elium, Alex and Ward, Carl and Kelcey, Mat and Baaijens, Mathijs
+               and Majchrzycki, Mateusz and Plunkett, Jenny and Tischler, David
+               and Grande, Alessandro and Moreau, Louis and Maslov, Dmitry and
+               Beavis, Artie and Jongboom, Jan and Reddi, Vijay Janapa},
+  title     = {{Edge Impulse}: An {MLOps} Platform for Tiny Machine Learning},
+  booktitle = {Proceedings of Machine Learning and Systems (MLSys 2023)},
+  volume    = {5},
+  year      = {2023},
+  eprint    = {2212.03332},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2212.03332},
+  langid    = {english}
+}
+
+@online{edgeimpulse_fomo,
+  author  = {{Edge Impulse}},
+  title   = {{FOMO: Object detection for constrained devices}},
+  url     = {https://docs.edgeimpulse.com/docs/edge-impulse-studio/learning-blocks/object-detection/fomo-object-detection-for-constrained-devices},
+  urldate = {2026-12-08},
+  langid  = {english}
+}
+
+@inproceedings{sandler_2018,
+  author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and
+               Zhmoginov, Andrey and Chen, Liang-Chieh},
+  title     = {{MobileNetV2}: Inverted Residuals and Linear Bottlenecks},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and
+               Pattern Recognition (CVPR)},
+  pages     = {4510--4520},
+  year      = {2018},
+  doi       = {10.1109/CVPR.2018.00474},
+  langid    = {english}
+}
+
+@inproceedings{kingma_2015,
+  author    = {Kingma, Diederik P. and Ba, Jimmy},
+  title     = {Adam: A Method for Stochastic Optimization},
+  booktitle = {3rd International Conference on Learning Representations (ICLR)},
+  year      = {2015},
+  eprint    = {1412.6980},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/1412.6980},
+  langid    = {english}
+}
+
+@misc{metz_2022,
+  author        = {Metz, Luke and Harrison, James and Freeman, C. Daniel and
+                   Merchant, Amil and Beyer, Lucas and Bradbury, James and
+                   Agrawal, Naman and Poole, Ben and Mordatch, Igor and
+                   Roberts, Adam and Sohl-Dickstein, Jascha},
+  title         = {{VeLO}: Training Versatile Learned Optimizers by Scaling Up},
+  year          = {2022},
+  eprint        = {2211.09760},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2211.09760},
+  langid        = {english}
+}
+
+@online{espressif_idf_httpd,
+  author  = {{Espressif Systems}},
+  title   = {{ESP-IDF Programming Guide (v5.3.1): HTTP Server}},
+  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/protocols/esp_http_server.html},
+  urldate = {2026-12-08},
+  langid  = {english}
+}
+
+% =====================================================================
+% Bibliografia rozdziału 2 – wszystkie wpisy cytowane w rozdzial2.tex
+% (kolejność pierwszego cytowania w tekście)
+% =====================================================================
+
+@book{marwedel_2021,
+  author    = {Marwedel, Peter},
+  title     = {Embedded System Design: Embedded Systems Foundations of
+               Cyber-Physical Systems, and the Internet of Things},
+  edition   = {4},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2021},
+  doi       = {10.1007/978-3-030-60910-8},
+  note      = {Open Access},
+  langid    = {english}
+}
+
+@book{wolf_2017,
+  author    = {Wolf, Marilyn},
+  title     = {Computers as Components: Principles of Embedded Computing
+               System Design},
+  edition   = {4},
+  publisher = {Morgan Kaufmann},
+  address   = {Cambridge, MA},
+  year      = {2017},
+  langid    = {english}
+}
+
+@manual{espressif_esp32s3_ds,
+  author       = {{Espressif Systems}},
+  title        = {{ESP32-S3 Series Datasheet}},
+  version      = {2.0},
+  organization = {Espressif Systems},
+  url          = {https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf},
+  urldate      = {2026-11-12},
+  langid       = {english}
+}
+
+@book{hennessy_2019,
+  author    = {Hennessy, John L. and Patterson, David A.},
+  title     = {Computer Architecture: A Quantitative Approach},
+  edition   = {6},
+  publisher = {Morgan Kaufmann},
+  address   = {Cambridge, MA},
+  year      = {2019},
+  langid    = {english}
+}
+
+@manual{espressif_esp32s3_trm,
+  author       = {{Espressif Systems}},
+  title        = {{ESP32-S3 Technical Reference Manual}},
+  version      = {1.8},
+  organization = {Espressif Systems},
+  url          = {https://www.espressif.com/documentation/esp32-s3_technical_reference_manual_en.pdf},
+  urldate      = {2026-11-12},
+  note         = {Rozdział: Processor Instruction Extensions (PIE)},
+  langid       = {english}
+}
+
+@online{espressif_idf_memtypes,
+  author  = {{Espressif Systems}},
+  title   = {{ESP-IDF Programming Guide (v5.3.1): Memory Types}},
+  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-guides/memory-types.html},
+  urldate = {2026-11-25},
+  langid  = {english}
+}
+
+@misc{lai_2018,
+  author        = {Lai, Liangzhen and Suda, Naveen and Chandra, Vikas},
+  title         = {{CMSIS-NN}: Efficient Neural Network Kernels for {Arm}
+                   {Cortex-M} {CPUs}},
+  year          = {2018},
+  eprint        = {1801.06601},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1801.06601},
+  langid        = {english}
+}
+
+@online{espressif_espnn,
+  author       = {{Espressif Systems}},
+  title        = {{ESP-NN: Optimized NN (Neural Network) functions for Espressif chips}},
+  version      = {1.3.1},
+  url          = {https://components.espressif.com/components/espressif/esp-nn/versions/1.3.1/readme},
+  urldate      = {2026-11-12},
+  note         = {Repozytorium: \url{https://github.com/espressif/esp-nn}},
+  langid       = {english}
+}
+
+@online{espressif_esp32camera,
+  author  = {{Espressif Systems}},
+  title   = {{esp32-camera: ESP32 compatible driver for OV2640, OV3660, OV5640,
+             OV7670 and OV7725 image sensors}},
+  url     = {https://github.com/espressif/esp32-camera},
+  urldate = {2026-11-25},
+  note    = {README, sekcja „General Information”},
+  langid  = {english}
+}
+
+@book{kopetz_2011,
+  author    = {Kopetz, Hermann},
+  title     = {Real-Time Systems: Design Principles for Distributed Embedded
+               Applications},
+  edition   = {2},
+  publisher = {Springer},
+  address   = {New York},
+  year      = {2011},
+  doi       = {10.1007/978-1-4419-8237-7},
+  langid    = {english}
+}
+
+@manual{barry_freertos,
+  author       = {Barry, Richard and {The FreeRTOS Team}},
+  title        = {{Mastering the FreeRTOS Real Time Kernel: A Hands-On
+                  Tutorial Guide}},
+  version      = {1.0},
+  organization = {Amazon Web Services},
+  url          = {https://www.freertos.org/Documentation/Mastering-the-FreeRTOS-Real-Time-Kernel.v1.0.pdf},
+  urldate      = {2026-11-25},
+  langid       = {english}
+}
+
+@online{espressif_idf_freertos,
+  author  = {{Espressif Systems}},
+  title   = {{ESP-IDF Programming Guide (v5.3.1): FreeRTOS (IDF)}},
+  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/system/freertos_idf.html},
+  urldate = {2026-11-25},
+  langid  = {english}
+}
+
+@article{zou_2023,
+  author  = {Zou, Zhengxia and Chen, Keyan and Shi, Zhenwei and Guo, Yuhong and Ye, Jieping},
+  title   = {Object Detection in 20 Years: A Survey},
+  journal = {Proceedings of the IEEE},
+  volume  = {111},
+  number  = {3},
+  pages   = {257--276},
+  year    = {2023},
+  doi     = {10.1109/JPROC.2023.3238524},
+  langid  = {english}
+}
+
+@misc{howard_2017,
+  author        = {Howard, Andrew G. and Zhu, Menglong and Chen, Bo and Kalenichenko,
+                   Dmitry and Wang, Weijun and Weyand, Tobias and Andreetto, Marco
+                   and Adam, Hartwig},
+  title         = {{MobileNets}: Efficient Convolutional Neural Networks for Mobile
+                   Vision Applications},
+  year          = {2017},
+  eprint        = {1704.04861},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1704.04861},
+  langid        = {english}
+}
+
+@inproceedings{sandler_2018,
+  author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and Zhmoginov,
+               Andrey and Chen, Liang-Chieh},
+  title     = {{MobileNetV2}: Inverted Residuals and Linear Bottlenecks},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern
+               Recognition (CVPR)},
+  pages     = {4510--4520},
+  year      = {2018},
+  doi       = {10.1109/CVPR.2018.00474},
+  langid    = {english}
+}
+
+@inproceedings{ren_2015,
+  author    = {Ren, Shaoqing and He, Kaiming and Girshick, Ross and Sun, Jian},
+  title     = {Faster {R-CNN}: Towards Real-Time Object Detection with Region
+               Proposal Networks},
+  booktitle = {Advances in Neural Information Processing Systems 28 (NIPS 2015)},
+  pages     = {91--99},
+  year      = {2015},
+  langid    = {english}
+}
+
+@inproceedings{redmon_2016,
+  author    = {Redmon, Joseph and Divvala, Santosh and Girshick, Ross and Farhadi, Ali},
+  title     = {You Only Look Once: Unified, Real-Time Object Detection},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern
+               Recognition (CVPR)},
+  pages     = {779--788},
+  year      = {2016},
+  doi       = {10.1109/CVPR.2016.91},
+  langid    = {english}
+}
+
+@inproceedings{liu_2016,
+  author    = {Liu, Wei and Anguelov, Dragomir and Erhan, Dumitru and Szegedy,
+               Christian and Reed, Scott and Fu, Cheng-Yang and Berg, Alexander C.},
+  title     = {{SSD}: Single Shot {MultiBox} Detector},
+  booktitle = {Computer Vision -- ECCV 2016},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9905},
+  publisher = {Springer},
+  address   = {Cham},
+  pages     = {21--37},
+  year      = {2016},
+  doi       = {10.1007/978-3-319-46448-0_2},
+  langid    = {english}
+}
+
+@misc{zhou_2019,
+  author        = {Zhou, Xingyi and Wang, Dequan and Kr{\"a}henb{\"u}hl, Philipp},
+  title         = {Objects as Points},
+  year          = {2019},
+  eprint        = {1904.07850},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1904.07850},
+  langid        = {english}
+}
+
+@online{espressif_pedestrian_detect,
+  author       = {{Espressif Systems}},
+  title        = {pedestrian\_detect -- {ESP-DL} pedestrian detection model},
+  version      = {0.3.3},
+  organization = {Espressif Systems},
+  url          = {https://components.espressif.com/components/espressif/pedestrian_detect},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@online{edgeimpulse_fomo,
+  author       = {{Edge Impulse}},
+  title        = {{FOMO}: Object detection for constrained devices},
+  organization = {Edge Impulse Inc.},
+  url          = {https://docs.edgeimpulse.com/docs/edge-impulse-studio/learning-blocks/object-detection/fomo-object-detection-for-constrained-devices},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@inproceedings{david_2021,
+  author    = {David, Robert and Duke, Jared and Jain, Advait and Janapa Reddi, Vijay
+               and Jeffries, Nat and Li, Jian and Kreeger, Nick and Nappier, Ian and
+               Natraj, Meghna and Wang, Tiezhen and Warden, Pete and Rhodes, Rocky},
+  title     = {{TensorFlow Lite Micro}: Embedded Machine Learning for {TinyML} Systems},
+  booktitle = {Proceedings of Machine Learning and Systems 3 (MLSys 2021)},
+  year      = {2021},
+  url       = {https://proceedings.mlsys.org/paper_files/paper/2021/hash/6c44dc73014d66ba49b28d483a8f8b0d-Abstract.html},
+  langid    = {english}
+}
+
+@online{edgeimpulse_fomo_tutorial,
+  author       = {{Edge Impulse}},
+  title        = {Detect objects with {FOMO}},
+  organization = {Edge Impulse Inc.},
+  url          = {https://docs.edgeimpulse.com/docs/tutorials/end-to-end-tutorials/computer-vision/object-detection/detect-objects-using-fomo},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@inproceedings{jacob_2018,
+  author    = {Jacob, Benoit and Kligys, Skirmantas and Chen, Bo and Zhu, Menglong
+               and Tang, Matthew and Howard, Andrew and Adam, Hartwig and
+               Kalenichenko, Dmitry},
+  title     = {Quantization and Training of Neural Networks for Efficient
+               Integer-Arithmetic-Only Inference},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern
+               Recognition (CVPR)},
+  pages     = {2704--2713},
+  year      = {2018},
+  doi       = {10.1109/CVPR.2018.00286},
+  langid    = {english}
+}
+
+@online{litert_quant_spec,
+  author       = {{Google}},
+  title        = {{LiteRT} 8-bit quantization specification},
+  organization = {Google AI Edge},
+  url          = {https://developers.google.com/edge/litert/models/quantization_spec},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@misc{krishnamoorthi_2018,
+  author        = {Krishnamoorthi, Raghuraman},
+  title         = {Quantizing deep convolutional networks for efficient inference:
+                   A whitepaper},
+  year          = {2018},
+  eprint        = {1806.08342},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1806.08342},
+  langid        = {english}
+}
+
+@online{litert_ptq,
+  author       = {{Google}},
+  title        = {Post-training quantization},
+  organization = {Google AI Edge},
+  url          = {https://developers.google.com/edge/litert/models/post_training_quantization},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@book{goodfellow_2016,
+  author    = {Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron},
+  title     = {Deep Learning},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {2016},
+  url       = {https://www.deeplearningbook.org},
+  langid    = {english}
+}
+
+@book{hartley_2004,
+  author    = {Hartley, Richard and Zisserman, Andrew},
+  title     = {Multiple View Geometry in Computer Vision},
+  edition   = {2},
+  publisher = {Cambridge University Press},
+  address   = {Cambridge},
+  year      = {2004},
+  doi       = {10.1017/CBO9780511811685},
+  langid    = {english}
+}
+
+@online{opencv_calib3d,
+  author       = {{OpenCV}},
+  title        = {Camera Calibration and {3D} Reconstruction (moduł calib3d)},
+  organization = {OpenCV},
+  url          = {https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@article{brown_1966,
+  author  = {Brown, Duane C.},
+  title   = {Decentering Distortion of Lenses},
+  journal = {Photogrammetric Engineering},
+  volume  = {32},
+  number  = {3},
+  pages   = {444--462},
+  year    = {1966},
+  langid  = {english}
+}
+
+@article{kannala_2006,
+  author  = {Kannala, Juho and Brandt, Sami S.},
+  title   = {A Generic Camera Model and Calibration Method for Conventional,
+             Wide-Angle, and Fish-Eye Lenses},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {28},
+  number  = {8},
+  pages   = {1335--1340},
+  year    = {2006},
+  doi     = {10.1109/TPAMI.2006.153},
+  langid  = {english}
+}
+
+@article{zhang_2000,
+  author  = {Zhang, Zhengyou},
+  title   = {A Flexible New Technique for Camera Calibration},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {22},
+  number  = {11},
+  pages   = {1330--1334},
+  year    = {2000},
+  doi     = {10.1109/34.888718},
+  langid  = {english}
+}
+
+@online{opencv_calib_tutorial,
+  author       = {G{\'a}bor, Bern{\'a}t},
+  title        = {Camera calibration With {OpenCV}},
+  organization = {OpenCV},
+  url          = {https://docs.opencv.org/4.x/d4/d94/tutorial_camera_calibration.html},
+  urldate      = {2026-12-10},
+  langid       = {english}
+}
+
+@book{szeliski_2022,
+  author    = {Szeliski, Richard},
+  title     = {Computer Vision: Algorithms and Applications},
+  edition   = {2},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2022},
+  doi       = {10.1007/978-3-030-34372-9},
+  langid    = {english}
+}
+
+@article{hall_1997,
+  author  = {Hall, David L. and Llinas, James},
+  title   = {An Introduction to Multisensor Data Fusion},
+  journal = {Proceedings of the IEEE},
+  volume  = {85},
+  number  = {1},
+  pages   = {6--23},
+  year    = {1997},
+  doi     = {10.1109/5.554205},
+  langid  = {english}
+}
+
+@inproceedings{zhang_2014,
+  author    = {Zhang, Buyue and Appia, Vikram and Pekkucuksen, Ibrahim and Liu,
+               Yucheng and Batur, Aziz Umit and Shastry, Pavan and Liu, Stanley and
+               Sivasankaran, Shiju and Chitnis, Kedar},
+  title     = {A Surround View Camera Solution for Embedded Systems},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern
+               Recognition Workshops (CVPRW)},
+  pages     = {676--681},
+  year      = {2014},
+  doi       = {10.1109/CVPRW.2014.103},
+  langid    = {english}
+}
+
+@article{rinner_2008,
+  author  = {Rinner, Bernhard and Wolf, Wayne},
+  title   = {An Introduction to Distributed Smart Cameras},
+  journal = {Proceedings of the IEEE},
+  volume  = {96},
+  number  = {10},
+  pages   = {1565--1575},
+  year    = {2008},
+  doi     = {10.1109/JPROC.2008.928742},
+  langid  = {english}
+}
+
+@book{barshalom_2011,
+  author    = {Bar-Shalom, Yaakov and Willett, Peter K. and Tian, Xin},
+  title     = {Tracking and Data Fusion: A Handbook of Algorithms},
+  publisher = {YBS Publishing},
+  address   = {Storrs, CT},
+  year      = {2011},
+  langid    = {english}
+}
+
+@book{mardia_2000,
+  author    = {Mardia, Kanti V. and Jupp, Peter E.},
+  title     = {Directional Statistics},
+  publisher = {Wiley},
+  address   = {Chichester},
+  year      = {2000},
+  doi       = {10.1002/9780470316979},
+  langid    = {english}
+}
+
+@techreport{rfc5905,
+  author      = {Mills, David and Martin, Jim and Burbank, Jack and Kasch, William},
+  title       = {Network Time Protocol Version 4: Protocol and Algorithms
+                 Specification},
+  type        = {RFC},
+  number      = {5905},
+  institution = {Internet Engineering Task Force},
+  year        = {2010},
+  doi         = {10.17487/RFC5905},
+  langid      = {english}
+}
+
+@article{cristian_1989,
+  author  = {Cristian, Flaviu},
+  title   = {Probabilistic Clock Synchronization},
+  journal = {Distributed Computing},
+  volume  = {3},
+  number  = {3},
+  pages   = {146--158},
+  year    = {1989},
+  doi     = {10.1007/BF01784024},
+  langid  = {english}
+}
+
+@book{kurose_2021,
+author = {Kurose, James F. and Ross, Keith W.},
+title = {Computer Networking: A Top-Down Approach},
+edition = {8},
+publisher = {Pearson},
+address = {Hoboken, NJ},
+year = {2021},
+langid = {english}
+}
+
+@techreport{rfc9293,
+author = {Eddy, Wesley},
+title = {{Transmission Control Protocol (TCP)}},
+type = {RFC},
+number = {9293},
+institution = {Internet Engineering Task Force},
+year = {2022},
+doi = {10.17487/RFC9293},
+url = {https://www.rfc-editor.org/rfc/rfc9293},
+langid = {english}
+}
+
+@techreport{rfc896,
+author = {Nagle, John},
+title = {{Congestion Control in IP/TCP Internetworks}},
+type = {RFC},
+number = {896},
+institution = {Internet Engineering Task Force},
+year = {1984},
+doi = {10.17487/RFC0896},
+url = {https://www.rfc-editor.org/rfc/rfc896},
+langid = {english}
+}
+
+@techreport{rfc768,
+author = {Postel, Jon},
+title = {{User Datagram Protocol}},
+type = {RFC},
+number = {768},
+institution = {Internet Engineering Task Force},
+year = {1980},
+doi = {10.17487/RFC0768},
+url = {https://www.rfc-editor.org/rfc/rfc768},
+langid = {english}
+}
+
+@techreport{rfc3550,
+author = {Schulzrinne, Henning and Casner, Stephen and
+Frederick, Ron and Jacobson, Van},
+title = {{RTP: A Transport Protocol for Real-Time Applications}},
+type = {RFC},
+number = {3550},
+institution = {Internet Engineering Task Force},
+year = {2003},
+doi = {10.17487/RFC3550},
+url = {https://www.rfc-editor.org/rfc/rfc3550},
+langid = {english}
+}

@@ -43,7 +43,7 @@ w~którym się znajdują. Przed przystąpieniem do projektowania należało
 sformułować wymagania, a~następnie na ich podstawie opracować koncepcję
 działania systemu.
 
-\subsubsection*{Wymagania funkcjonalne}
+\subsection{Wymagania funkcjonalne}
 
 \begin{itemize}[nosep]
   \item System wykrywa obiekty zadanej klasy w~pełnym zakresie
@@ -61,7 +61,7 @@ działania systemu.
         wyznaczenie ich położenia i~orientacji na robocie.
 \end{itemize}
 
-\subsubsection*{Wymagania niefunkcjonalne}
+\subsection{Wymagania niefunkcjonalne}
 
 \begin{itemize}[nosep]
   \item Praca w~czasie rzeczywistym: częstotliwość detekcji na poziomie
@@ -79,7 +79,7 @@ działania systemu.
         konstrukcji oraz zasilanie węzłów z~płytki robota.
 \end{itemize}
 
-\subsubsection*{Koncepcja systemu}
+\subsection{Koncepcja systemu}
 
 Na podstawie powyższych wymagań przyjęto architekturę rozproszoną,
 w~której przetwarzanie obrazu odbywa się bezpośrednio na węzłach
@@ -119,7 +119,7 @@ mikrokontrolerów, wymagająca dodatkowego agenta uruchomionego na
 komputerze), a~rozmiar przesyłanych danych ogranicza się do
 kilkudziesięciu bajtów na klatkę.
 
-\subsubsection*{Przepływ danych}
+\subsection{Przepływ danych}
 
 Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym
 przedstawiono na rys.~\ref{fig:przeplyw-danych}. Węzeł pobiera
@@ -142,7 +142,7 @@ i~publikuje wynik jako komunikat ROS~2.
   \label{fig:przeplyw-danych}
 \end{figure}
 
-\subsubsection*{Uzasadnienie przyjętych rozwiązań}
+\subsection{Uzasadnienie przyjętych rozwiązań}
 
 Na podstawie przeglądu przedstawionego w~rozdz.~\ref{ch:teoria}
 przyjęto następujące rozwiązania:
@@ -205,7 +205,7 @@ Węzeł kamerowy składa się z~mikrokontrolera ESP32-S3 i~modułu kamery.
 Na węźle wykonywane jest zdjęcie, detekcja obiektów oraz wysłanie wyników
 do komputera nadrzędnego (podrozdz.~\ref{sec:wymagania}).
 
-\subsubsection*{Wybór mikrokontrolera}
+\subsection{Wybór mikrokontrolera}
 
 Od mikrokontrolera węzła wymaga się jednocześnie: obsługi kamery
 z~równoległym interfejsem danych, wbudowanego Wi-Fi, pamięci
@@ -271,7 +271,7 @@ programowana bezpośrednio przez USB, co przy sześciu węzłach upraszcza
 aktualizację oprogramowania. Na podstawie powyższych porównań jako
 platformę węzła wybrano układ ESP32-S3.
 
-\subsubsection*{Kamera}
+\subsection{Kamera}
 
 W~węzłach zastosowano moduły kamer DCX-OV5640 z~sensorem OV5640
 [TODO odwołanie]. Producent deklaruje kąt widzenia $120^\circ$
@@ -296,7 +296,7 @@ w~kadrze odcinka miarki. Kąt obliczono ze wzoru
 Dla $d =$~20~cm i~$w =$~31~cm otrzymano
 $\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie.
 
-\subsubsection*{Płytka węzła}
+\subsection{Płytka węzła}
 
 Węzeł zbudowano na płytce Goouuu Tech ESP32-S3-CAM~[TODO odwołanie]
 w~wersji N16R8, z~16~MB pamięci flash i~8~MB pamięci PSRAM.
@@ -347,7 +347,7 @@ sąsiednich kamer nakładają się o~ok.~$16^\circ$. Dzięki temu obiekt znajduj
 \end{figure}
 % TODO: rysunek – sześciokąt, 6 kamer, kliny pól widzenia 76°, obszary
 % nakładania, martwe strefy, wymiary r i d_min.
-\subsubsection*{Martwe strefy}
+\subsection{Martwe strefy}
 Kamery są zamontowane na krawędziach robota, a~nie w~jednym punkcie, co skutkuje matrwymi strefami między kamerami blisko robota. Skrajne krawędzie sąsiednich kamer przecinają się w~odległości od środka robota
 \begin{equation}
   d_{\min} = r \, \frac{\sin\left(\mathrm{HFOV}/2\right)}
@@ -355,7 +355,7 @@ Kamery są zamontowane na krawędziach robota, a~nie w~jednym punkcie, co skutku
   \label{eq:d-min}
 \end{equation}
 \noindent gdzie:
-\begin{eqwhere}[1cm]
+\begin{eqwhere}[2cm]
   \item[$r$] odległość środka obiektywu od środka robota,
   \item[$N$] liczba kamer.
 \end{eqwhere}
@@ -365,7 +365,7 @@ Dopiero dalej niż $d_{\min}$ pokrycie jest pełne. Dla $\mathrm{HFOV} =
 czyli ok. 49 cm przy $r =$ 110 mm. Martwe strefy maleją, gdy rośnie kąt
 widzenia kamer lub gdy kamery leżą bliżej środka robota.
 
-\subsubsection*{Rozdzielczość kątowa}
+\subsection{Rozdzielczość kątowa}
 
 Model FOMO zwraca położenie obiektu z~dokładnością do jednej komórki
 siatki $12 \times 12$, czyli 8~pikseli obrazu $96 \times 96$
@@ -379,7 +379,7 @@ piksel nie jest stały:
   \label{eq:rozdzielczosc-katowa}
 \end{equation}
 \noindent gdzie:
-\begin{eqwhere}[1cm]
+\begin{eqwhere}[2cm]
   \item[$\alpha$] kąt między osią optyczną a~kierunkiem do obiektu,
   \item[$u$] współrzędna pozioma piksela,
   \item[$f_x$, $c_x$] ogniskowa w~pikselach i~współrzędna pozioma punktu
@@ -395,7 +395,7 @@ dwie kamery.
 % TODO: podmienić f_x na wartość z K_new (podrozdz. \ref{sec:lut}), gdy
 % będzie znana.
 
-\subsubsection*{Wysokość montażu}
+\subsection{Wysokość montażu}
 
 Pionowy kąt widzenia kamery o~proporcjach obrazu 4:3 wynosi
 \begin{equation}
@@ -443,7 +443,7 @@ JetBot ROS AI Kit~\cite{waveshare_jetbot_ros}, z~którego zdemontowano
 przednią kamerę. Projekt powstał na podstawie modelu STEP
 robota~\cite{waveshare_jetbot_ros_3d}.
 
-\subsubsection*{Konstrukcja}
+\subsection{Konstrukcja}
 
 Obudowa ma formę nakładki o~średnicy 200~mm, z~wcięciami na koła oraz
 na płytkę PCB robota. Sześć kamer umieszczono na ściankach sześciokąta
@@ -464,7 +464,7 @@ Model podstawy obudowy przedstawiono na rys.~\ref{fig:obudowa-render}.
   \label{fig:obudowa-render}
 \end{figure}
 
-\subsubsection*{Wykonanie}
+\subsection{Wykonanie}
 
 Model obudowy przygotowano jako model parametryczny w~programie
 OpenSCAD~\cite{openscad}. Do wykonania obudowy wybrano druk w~technologii
@@ -498,7 +498,7 @@ ok.~300~g.
   \end{tabular}
 \end{table}
 
-\subsubsection*{Zasilanie}
+\subsection{Zasilanie}
 Węzły są zasilane z~goldpinów dostępnych na płytce PCB robota.
 [TODO: sposób rozprowadzenia zasilania do sześciu węzłów.]
 [TODO: wydajność prądowa goldpinów robota i~bilans prądowy sześciu
