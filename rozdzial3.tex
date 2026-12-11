@@ -391,18 +391,17 @@ piksel nie jest stały:
         głównego,
   \item[$x_n$] znormalizowana współrzędna pozioma.
 \end{eqwhere}
-Dla obrazu $96 \times 96$ i~kąta $76^\circ$ ogniskowa wynosi
-$f_x = 48 / \tan 38^\circ \approx 61{,}4$~piksela. Komórka w~środku kadru
-obejmuje wtedy ok.$7{,}4^\circ$, a~komórka przy krawędzi ok.$4{,}9^\circ$.
+Dla obrazu $96 \times 96$ po korekcji dystorsji ogniskowa kamer wynosi
+od 61,4 do 61,6~piksela (tab.~\ref{tab:k96}). Komórka w~środku kadru
+obejmuje wtedy ok.~$7{,}4^\circ$, a~komórka przy krawędzi ok.~$4{,}9^\circ$.
 Kierunek do obiektu jest więc wyznaczany najmniej dokładnie w~środku
 kadru, a~najdokładniej w~obszarach nakładania, gdzie dodatkowo widzą go
 dwie kamery.
-% TODO: podmienić f_x na wartość z K_new (podrozdz. \ref{sec:lut}), gdy
-% będzie znana.
 
 \subsection{Wysokość montażu}
 
-Pionowy kąt widzenia kamery o~proporcjach obrazu 4:3 wynosi
+Dla obrazu o~proporcjach 4:3 bez dystorsji pionowy kąt widzenia
+wynikałby z~poziomego jako
 \begin{equation}
 \mathrm{VFOV}
 = 2\arctan\left(
@@ -411,15 +410,18 @@ Pionowy kąt widzenia kamery o~proporcjach obrazu 4:3 wynosi
 \approx 61^\circ.
 \label{eq:kat-pionowy}
 \end{equation}
-Kamera zamocowana poziomo na wysokości $h$ widzi
-podłoże dopiero od odległości $h / \tan(\mathrm{VFOV}/2) \approx 1{,}7\,h$.
-Przy $h =$~TODO~mm jest to ok.~TODO~cm. Bliższe, niskie obiekty mogą
-znaleźć się poniżej dolnej krawędzi kadru, mimo że leżą poza martwą
-strefą wyznaczoną wzorem~\eqref{eq:d-min}. Zasięg detekcji od góry
-ogranicza z~kolei mała rozdzielczość obrazu: obiekt odległy zajmuje tylko
-kilka pikseli i~model przestaje go wykrywać. Zmierzony zasięg detekcji
-podano w~podrozdz.~\ref{sec:jakosc-detekcji}.
-% TODO: jeśli kamery są pochylone, uwzględnić kąt pochylenia.
+Zastosowane kamery mają jednak silną dystorsję beczkową, która ściska
+obraz przy krawędziach, więc ich rzeczywisty pionowy kąt widzenia jest
+mniejszy. Według kalibracji wynosi on ok.~$55^\circ$ (tab.~\ref{tab:k96}).
+Kamera zamocowana poziomo na wysokości $h$ widzi podłoże dopiero od
+odległości $h / \tan(\mathrm{VFOV}/2) \approx 1{,}9\,h$ od obiektywu.
+Kamery zamocowano na wysokości $h = 85$~mm, więc podłoże jest widoczne
+od ok.~16~cm od obiektywu. Bliższe, niskie obiekty mogą znaleźć się
+poniżej dolnej krawędzi kadru, mimo że leżą poza martwą strefą
+wyznaczoną wzorem~\eqref{eq:d-min}. Zasięg detekcji od góry ogranicza
+z~kolei mała rozdzielczość obrazu: obiekt odległy zajmuje tylko kilka
+pikseli i~model przestaje go wykrywać. Zmierzony zasięg detekcji podano
+w~podrozdziale~\ref{sec:jakosc-detekcji}.
 
 % ---------------------------------------------------------------------
 \section{Obudowa i~montaż na robocie JetBot}
@@ -454,10 +456,7 @@ Obudowa ma formę nakładki o~średnicy 200~mm, z~wcięciami na koła oraz
 na płytkę PCB robota. Sześć kamer umieszczono na ściankach sześciokąta
 foremnego, zgodnie z~założeniami z~podrozdz.~\ref{sec:rozmieszczenie}.
 Węzły kamerowe, czyli sześć modułów ESP32-S3, osadzono we wsuwanych
-slotach w~pobliżu otworów na kamery. Węzły są zasilane z~goldpinów
-dostępnych na płytce PCB robota.
-% TODO: wydajność prądowa goldpinów robota vs. pobór 6 węzłów;
-% pomiar prądu jednego ESP32-S3 (wykres).
+slotach w~pobliżu otworów na kamery. Węzły są zasilane [TODO JAK ROZKMINIE]
 Przy projektowaniu należało uwzględnić położenie dwóch anten robota, znajdują się one przy wcięciach na koła z tyłu robota. Zastosowano chłodzenie pasywne przez szczeliny w~obudowie.
 
 Model podstawy obudowy przedstawiono na rys.~\ref{fig:obudowa-render}.
@@ -474,7 +473,7 @@ Model podstawy obudowy przedstawiono na rys.~\ref{fig:obudowa-render}.
 Model obudowy przygotowano jako model parametryczny w~programie
 OpenSCAD~\cite{openscad}. Do wykonania obudowy wybrano druk w~technologii
 FDM na drukarce Bambu Lab P2S~\cite{bambulab_p2s} z~filamentu PETG.
-Obudowa składa się z~dwóch części [TODO: jakich i~jak są łączone].
+Obudowa składa się z~dwóch części, podstawy oraz pokrywy mocowanej na śrubach.
 Parametry druku zestawiono w~tab.~\ref{tab:parametry-druku}.
 
 Ścianki obudowy są na tyle cienkie, że składają się praktycznie z~samych
@@ -504,12 +503,7 @@ ok.~300~g.
 \end{table}
 
 \subsection{Zasilanie}
-Węzły są zasilane z~goldpinów dostępnych na płytce PCB robota.
-[TODO: sposób rozprowadzenia zasilania do sześciu węzłów.]
-[TODO: wydajność prądowa goldpinów robota i~bilans prądowy sześciu
-węzłów; pomiar prądu jednego ESP32-S3 (wykres).]
-
-[TODO: zdjęcie systemu zamontowanego na robocie]
+[TODO JAK WYKMINIE]
 
 % \begin{figure}[htbp]
 %   \centering
