@@ -273,9 +273,10 @@ platformę węzła wybrano układ ESP32-S3.
 
 \subsection{Kamera}
 
-W~węzłach zastosowano moduły kamer DCX-OV5640 z~sensorem OV5640
-[TODO odwołanie]. Producent deklaruje kąt widzenia po przekątnej $120^\circ$. Kamera pracuje w~rozdzielczości
-QVGA ($320 \times 240$) w~odcieniach szarości, z~sygnałem zegarowym
+W~węzłach zastosowano moduły kamer z~sensorem OV5640 \cite{omnivision_ov5640}.
+Producent modułu deklaruje kąt widzenia po przekątnej $120^\circ$
+\cite{amazon_ov5640_120}. Kamera pracuje w~rozdzielczości
+QVGA ($320 \times 240$), z~sygnałem zegarowym
 XCLK o~częstotliwości 20~MHz.
 
 Przy wyborze kąta widzenia trzeba było pogodzić dwa przeciwstawne
@@ -519,7 +520,7 @@ ok.~300~g.
 %   fuzja, ROS 2. ⏳ wersja ROS 2 i sposób uruchomienia na Windows.
 % - Sieć: węzły i komputer w lokalnej sieci Wi-Fi 2,4 GHz (wspólny
 %   router) – sprawdzić zgodność ze schematem blokowym; adresacja
-%   (statyczne IP / DHCP), port UDP. ⏳
+%   (statyczne IP / DHCP), port UDP. 
 % - Przepustowość: pakiety po kilkadziesiąt bajtów, ok. 9 Hz x 6 węzłów –
 %   sieć nie jest wąskim gardłem; porównanie z wysyłaniem obrazu.
 % - Rys.: topologia sieci.
@@ -535,18 +536,20 @@ on obrazu, a~jedynie kilka detekcji na klatkę z~każdej kamery.
 W~szczególności nie jest wykorzystywana karta graficzna -- cała inferencja
 sieci neuronowej odbywa się na węzłach.
 
-Każdy z węzłów przesyła wyniki detekcji do komputera nadrzędnego
-z wykorzystaniem protokołu UDP. Węzły i komputer pracują w tej samej
+Każdy z~węzłów przesyła wyniki detekcji do komputera nadrzędnego
+z~wykorzystaniem protokołu UDP. Węzły i~komputer pracują w~tej samej
 lokalnej sieci, zbudowanej na typowym domowym routerze. Węzły łączą się
-z punktem dostępowym routera przez Wi-Fi w paśmie 2,4~GHz (moduł ESP32-S3
-obsługuje tylko to pasmo), natomiast komputer jest dołączony do routera
-przez Wi-Fi. Adresy IP przydziela
-wszystkim urządzeniom serwer DHCP routera. Adres komputera nadrzędnego
-i numer portu docelowego (5005) zapisano w konfiguracji oprogramowania
-węzłów. Na komputerze program odbiorczy nasłuchuje na tym porcie na
-wszystkich interfejsach sieciowych. Nadawcę pakietu rozpoznaje po polu
-identyfikatora kamery, a nie po adresie IP. Dzięki temu zmiana adresów
-węzłów przy ponownym przydziale DHCP nie wpływa na działanie systemu.
+z~punktem dostępowym routera przez Wi-Fi w~paśmie 2,4~GHz (moduł ESP32-S3
+obsługuje tylko to pasmo); komputer również jest dołączony do routera
+przez Wi-Fi. Węzły mają stałe adresy IP (192.168.1.200--192.168.1.205),
+które oprogramowanie przypisuje im na podstawie adresu MAC płytki
+(\ref{subsec:wezel-siec}). Adres komputera nadrzędnego i~numer portu
+docelowego (5005) zapisano w~konfiguracji oprogramowania węzłów
+[TODO: jak zapewniono stały adres komputera -- rezerwacja DHCP w~routerze
+czy adres statyczny?]. Na komputerze program odbiorczy nasłuchuje na tym
+porcie na wszystkich interfejsach sieciowych. Nadawcę pakietu rozpoznaje
+po polu identyfikatora kamery, a~nie po adresie IP, więc działanie
+systemu nie zależy od adresacji sieci.
 
 Ilość przesyłanych danych jest bardzo mała. Pojedynczy pakiet zawiera
 identyfikator węzła, klasę, współrzędne centroidu, pewność detekcji oraz
