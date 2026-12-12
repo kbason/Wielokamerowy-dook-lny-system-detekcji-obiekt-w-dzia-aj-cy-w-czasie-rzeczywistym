@@ -1,12 +1,8 @@
 % =====================================================================
-% Rozdział 4 – Implementacja systemu (~16 str.)
+% Rozdział 4 – Implementacja systemu
+% Wersja 2026-12-12 (skrócona o ok. połowę względem wersji pełnej).
 % Kolejność zgodna z przepływem danych: model -> kalibracja i LUT ->
-% węzeł -> UDP -> fuzja -> ROS 2. Narzędzia opisywane tam, gdzie są
-% użyte, z wersjami. Problemy techniczne krótko w miejscu wystąpienia
-% (problem -> przyczyna -> rozwiązanie).
-% Wersja 2026-12-11: 4.2–4.5 napisane na podstawie notatek projektu
-% (braki jako [TODO]); 4.1 – wkleić własny tekst z Overleafa (8.12);
-% 4.6–4.7 – bez zmian (do napisania po implementacji fuzji i ROS 2).
+% węzeł -> UDP -> fuzja -> ROS 2. Braki jako [TODO].
 % =====================================================================
 \chapter{Implementacja systemu}
 \label{ch:implementacja}
@@ -14,86 +10,116 @@
 % ---------------------------------------------------------------------
 \section{Zbiór danych i~trening modelu}
 \label{sec:zbior-trening}
-% >>> TU WKLEIĆ WŁASNY TEKST 4.1 Z OVERLEAFA (wersja z 2026-12-08,
-% >>> części 4.1.1–4.1.5). Ten plik go nie zawiera.
+
+\subsection{Zbiór danych}
+
+System wykrywa obiekty jednej klasy: biały, walcowy pojemnik
+z~jasnoniebieską etykietą [TODO: wymiary], oznaczony w~modelu jako
+\texttt{container}. Wykrywanie innych obiektów wymaga tylko nowego
+zbioru danych i~ponownego treningu (\ref{sec:cel-zakres}).
+
+Zdjęcia wykonywano osobnym programem dla węzła ESP32-S3. Węzeł
+uruchamia serwer HTTP (ang.~\textit{Hypertext Transfer Protocol})
+\cite{espressif_idf_httpd}, a~w~przeglądarce, pod adresem IP węzła,
+wyświetla się podgląd z~kamery, pole etykiety i~przycisk wykonania
+zdjęcia [TODO: rys. zrzut ekranu aplikacji]. Zdjęcia zapisywano
+w~rozdzielczości $320 \times 240$ pikseli, przy tych samych ustawieniach
+sensora co podczas kalibracji (\ref{sec:kalibracja-wewn}), aby można je
+było ponownie przetworzyć po zmianie tablicy LUT.
+
+Wszystkie zdjęcia wykonano kamerą cam3 w~kilku pomieszczeniach, przy
+różnym oświetleniu [TODO: jakie]. Zebrano 382 zdjęcia z~pojemnikiem
+i~85 zdjęć tła [TODO: zakres odległości i~położeń w~kadrze]. Każde
+zdjęcie przetworzono tablicą LUT kamery cam3 (\ref{sec:lut}) do obrazu
+$96 \times 96$ programem w~języku Python, który powtarza obliczenia
+węzła. Model jest więc trenowany na obrazach o~tej samej geometrii, jaką
+widzi na węźle [TODO: rys. zdjęcie przed i~po LUT]. Odbicia lustrzanego
+obrazu kamer nie korygowano -- uwzględniono je dopiero przy wyznaczaniu
+kierunku (\ref{sec:kalibracja-zewn-fuzja}). Na zdjęciach z~pojemnikiem
+zaznaczono w~Edge Impulse prostokąty obejmujące obiekt, a~zdjęcia tła
+pozostawiono bez etykiet jako przykłady negatywne \cite{edgeimpulse_fomo}.
+Zbiór podzielono automatycznie w~proporcji 80/20 na zbiór uczący
+i~testowy.
+
+\subsection{Trening modelu}
+
+Model wytrenowano w~środowisku Edge Impulse Studio 1.98.5, które
+obejmuje etykietowanie danych, trening i~eksport modelu jako biblioteki
+C++ \cite{hymel_2023}. Ustawienia zestawiono w~tab.~\ref{tab:trening}.
+Tryb skalowania \textit{Squash} ściska obraz do kwadratu bez przycinania,
+tak samo jak tablica LUT, a~skalę szarości zaleca dokumentacja FOMO
+\cite{edgeimpulse_fomo}. Pierwsza próba treningu z~optymalizatorem VeLO
+\cite{metz_2022} przerwała się z~powodu braku pamięci procesora
+graficznego, dlatego użyto optymalizatora Adam \cite{kingma_2015}. Model
+skwantyzowano do int8 (\ref{sec:detekcja-mcu}) i~wyeksportowano bez
+kompilatora EON, ponieważ w~tej postaci na ESP32-S3 przerywał działanie
+programu (\ref{subsec:wezel-inferencja}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zbiór danych i~parametry treningu modelu FOMO (opracowanie
+    własne)}
+  \label{tab:trening}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Parametr} & \textbf{Wartość} \\
+    \midrule
+    Zdjęcia z~pojemnikiem / tła & 382 / 85 \\
+    Podział uczący / testowy    & 80\,\% / 20\,\% (automatyczny) \\
+    Wejście modelu              & $96 \times 96 \times 1$ (odcienie szarości), \textit{Squash} \\
+    Model                       & FOMO, MobileNetV2 \cite{sandler_2018}, mnożnik 0,35 \\
+    Cykle / współczynnik uczenia & 120 / 0,001 \\
+    Optymalizator               & Adam \\
+    Augmentacja                 & [TODO] \\
+    Kwantyzacja / próg pewności & int8 / 0,5 \\
+    Eksport                     & biblioteka C++ (TFLite Micro, bez EON) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Działanie modelu w~jasnym pomieszczeniu}
+
+Po wgraniu na węzły model działał wyraźnie gorzej w~jasnym
+pomieszczeniu: nie wykrywał pojemnika na środku kadru cam3, a~cam2
+zgłaszała fałszywy obiekt z~pewnością 0,96. Średnia jasność klatek
+z~węzła wynosiła tam 124, a~zdjęcia ze zbioru 73 w~skali 0--255
+[TODO: przyczyna]. Pojemnik zajmował ok.~10 pikseli szerokości, czyli
+jedną--dwie komórki siatki FOMO. Wpływ mogło mieć też to, że zbiór
+zawiera zdjęcia JPEG, a~węzeł przetwarza obraz nieskompresowany.
+[TODO: czy dozbierano zdjęcia w~jasnych pomieszczeniach i~z~jakim
+wynikiem; jeśli nie -- przenieść do \ref{sec:ograniczenia}.]
 
 
 % ---------------------------------------------------------------------
 \section{Kalibracja parametrów wewnętrznych kamer}
 \label{sec:kalibracja-wewn}
-% Stan: ✅ wszystkie kamery (wyniki z plików camN_calib.npz, 2026-12-11).
 
-Każdą kamerę skalibrowano osobno metodą Zhanga (\ref{subsec:kalibracja-zhang}).
-Kalibrację wykonano w~rozdzielczości pracy $320 \times 240$ pikseli,
+Każdą kamerę skalibrowano osobno metodą Zhanga
+(\ref{subsec:kalibracja-zhang}) w~rozdzielczości pracy $320 \times 240$,
 ponieważ macierz kamery zależy od rozdzielczości
-\cite{opencv_calib_tutorial}. Ostrość obiektywu ustawiono przed
-kalibracją i~nie zmieniano jej później, bo zmiana ostrości unieważnia
-wyznaczone parametry.
+\cite{opencv_calib_tutorial}. Ostrości obiektywu po kalibracji nie
+zmieniano. Użyto własnego programu w~Pythonie z~biblioteką OpenCV
+[TODO: wersje] i~szachownicy z~$9 \times 7$ narożnikami wewnętrznymi,
+fotografowanej od 30 do 32 razy na kamerę. Narożniki wykrywano funkcją
+\texttt{findChessboardCorners} i~uściślano funkcją
+\texttt{cornerSubPix}, a~parametry wyznaczała funkcja
+\texttt{calibrateCamera} z~$k_3 = 0$ \cite{opencv_calib3d}. Przy małych
+i~nieostrych zdjęciach program powtarzał wykrywanie na obrazie
+powiększonym, a~po kalibracji podawał błąd reprojekcji każdego zdjęcia,
+co pozwalało odrzucić zdjęcia odstające.
 
-\subsection{Narzędzie i~procedura}
-\label{subsec:kalibracja-procedura}
+Przy swobodnej ogniskowej wynik był nieoznaczony: $f_x$ wahało się od
+ok.~880 do ok.~1420 pikseli. Ogniskowa i~odległość wzorca kompensują
+się wtedy wzajemnie, gdy szachownica zajmuje mały fragment kadru.
+Dlatego ogniskową $f_x = f_y$ ustalono tak, aby poziomy kąt widzenia
+wynikający z~modelu, z~uwzględnieniem dystorsji, był równy zmierzonemu
+$76^\circ$ (\ref{sec:wezel}), a~kalibracja wyznaczała tylko punkt główny
+i~współczynniki dystorsji. Wartość $f_x$ dobierano bisekcją.
 
-Do kalibracji i~generowania tablic LUT przygotowano własny program
-w~języku Python korzystający z~biblioteki OpenCV [TODO: wersja OpenCV
-i~Pythona]. Składa się on z~modułu \texttt{calib\_lut.py}, uruchamianego
-z~wiersza poleceń, oraz nakładki graficznej \texttt{calib\_gui.py}
-(biblioteka Tkinter), która korzysta z~tych samych funkcji. Program ma
-trzy etapy: kalibrację kamery, generowanie tablicy LUT oraz test tablicy
-i~przetwarzanie zbioru danych (\ref{sec:lut}).
-
-Wzorcem była szachownica o~$10 \times 8$ polach, czyli $9 \times 7$
-narożnikach wewnętrznych. Dla każdej kamery wykonano od 30 do 32 zdjęć
-wzorca. Narożniki wykrywano funkcją \texttt{findChessboardCorners}
-i~uściślano z~dokładnością subpikselową funkcją \texttt{cornerSubPix}
-\cite{opencv_calib3d}. Zdjęcia z~kamery są małe i~nieostre, dlatego gdy
-wykrywanie zawodziło, program powtarzał je na obrazie powiększonym 2
-i~3~razy oraz drugą funkcją, \texttt{findChessboardCornersSB}. Program
-wyświetla też liczbę narożników w~każdym z~16 obszarów kadru (siatka
-$4 \times 4$) i~ostrzega, gdy któryś obszar jest pusty. Po kalibracji
-podaje błąd reprojekcji każdego zdjęcia, co pozwala odrzucić zdjęcia
-odstające. Rozmiar pola szachownicy nie wpływa na macierz kamery ani na
-współczynniki dystorsji, więc nie był potrzebny.
-
-Parametry wyznaczała funkcja \texttt{calibrateCamera} z~flagą
-\texttt{CALIB\_FIX\_K3}, czyli z~$k_3 = 0$ (wzór~\eqref{eq:dystorsja})
-\cite{opencv_calib3d}. Przy umiarkowanej dystorsji trzeci współczynnik
-radialny nie jest potrzebny, a~jego wyznaczanie z~małej liczby punktów
-mogłoby dawać przypadkowe wartości.
-
-\subsection{Ustalona ogniskowa}
-\label{subsec:kalibracja-ogniskowa}
-
-Przy swobodnie wyznaczanej ogniskowej wynik był nieoznaczony: $f_x$
-wychodziło w~zakresie od ok.~880 do ok.~1420 pikseli, a~wraz z~nim rosły
-współczynniki $k_1$ i~$k_2$. Dzieje się tak, gdy szachownica zajmuje mały
-fragment kadru albo jest ustawiona prawie na wprost kamery. Zmianę
-ogniskowej kompensuje wtedy zmiana odległości wzorca, więc obie
-wielkości nie dają się rozdzielić. Dlatego kalibrację wykonano ze stałą
-ogniskową $f_x = f_y$ (flagi \texttt{CALIB\_USE\_INTRINSIC\_GUESS}
-i~\texttt{CALIB\_FIX\_FOCAL\_LENGTH}) i~wyznaczano tylko punkt główny
-oraz współczynniki dystorsji \cite{opencv_calib3d}.
-
-Wartość ogniskowej dobierano automatycznie tak, aby poziomy kąt widzenia
-wynikający z~modelu był równy zmierzonemu kątowi $76^\circ$
-(\ref{sec:wezel}). Kąt ten liczono z~uwzględnieniem dystorsji
-radialnej: współrzędne znormalizowane krawędzi obrazu przeliczano na
-współrzędne bez dystorsji, odwracając numerycznie wielomian radialny
-ze wzoru~\eqref{eq:dystorsja}. Kąt widzenia maleje ze wzrostem
-ogniskowej, więc program najpierw sprawdza 25 wartości $f_x$ z~przedziału
-100--1200 pikseli, a~potem zawęża przedział metodą bisekcji. Każdy krok
-wymaga pełnej kalibracji ze stałą ogniskową.
-
-\subsection{Wyniki}
-\label{subsec:kalibracja-wyniki}
-
-Wyniki kalibracji zestawiono w~tab.~\ref{tab:kalibracja}. Ogniskowa
-wszystkich kamer wynosi od 251 do 258 pikseli, a~współczynnik $k_1$ od
-$-0{,}42$ do $-0{,}38$. Ujemne $k_1$ oznacza dystorsję beczkową
-(\ref{subsec:dystorsja}). Współczynniki dystorsji stycznej są małe
-($|p_1|, |p_2| < 0{,}007$). Błąd reprojekcji $E_\mathrm{RMS}$ wynosi od
-0,22 do 0,34 piksela. Punkt główny odbiega od środka obrazu
-($159{,}5$; $119{,}5$) o~kilka pikseli, najbardziej w~kamerach cam4
-i~cam5.
+Wyniki zestawiono w~tab.~\ref{tab:kalibracja}. Ujemne $k_1$ oznacza
+dystorsję beczkową (\ref{subsec:dystorsja}). Błąd reprojekcji nie
+przekracza 0,35 piksela, a~współczynniki dystorsji stycznej są małe
+($|p_1|, |p_2| < 0{,}007$).
 
 \begin{table}[htbp]
 \centering
@@ -115,72 +141,33 @@ cam5 & 254,9 & 154,5 & 115,6 & $-0{,}413$ & 0,150 & 31 & 0,345 \\
 \bottomrule
 \end{tabular}
 \end{table}
-% Rys. (opcjonalnie): wykryte narożniki na przykładowym zdjęciu
-% (calib_lut.py calibrate --debug zapisuje takie zdjęcia).
 
 
 % ---------------------------------------------------------------------
 \section{Korekcja dystorsji z~użyciem tablicy LUT}
 \label{sec:lut}
-% Stan: ✅ LUT dla wszystkich kamer / ⏳ wynik testu zgodności z firmware.
 
-\subsection{Wybór metody}
-\label{subsec:lut-wybor}
+Rozważono dwa warianty: sieć pracująca na obrazie zniekształconym
+i~korekcja samego centroidu na komputerze (metoda A) albo prostowanie
+obrazu na węźle przed siecią (metoda B2). Wybrano metodę B2, ponieważ
+model widzi wtedy obiekty przy krawędziach kadru bez zniekształceń,
+a~obraz z~różnych kamer jest spójny. Korekcję połączono ze skalowaniem,
+które i~tak trzeba wykonać, więc jej koszt jest mały.
 
-Rozważono dwa sposoby uwzględnienia dystorsji. W~metodzie A sieć
-neuronowa pracuje na obrazie zniekształconym, a~komputer nadrzędny
-koryguje tylko położenie wykrytego centroidu. W~metodzie B2 obraz jest
-prostowany na węźle, zanim trafi do sieci. Wybrano metodę B2. Model
-widzi wtedy obraz bez dystorsji, więc obiekty przy krawędziach kadru nie
-są zniekształcone, a~obraz z~różnych kamer jest spójny. Komputer
-nadrzędny przelicza centroid na kierunek bez modelu dystorsji. Koszt
-po stronie węzła jest mały, bo korekcję łączy się ze skalowaniem, które
-i~tak trzeba wykonać.
-
-\subsection{Generowanie tablicy}
-\label{subsec:lut-generowanie}
-
-Jedna tablica przekodowań wykonuje naraz korekcję dystorsji i~zmianę
-rozdzielczości z~$320 \times 240$ na $96 \times 96$ pikseli. Wyjście ma
-9216 pikseli, więc obliczenia wykonuje się tylko dla nich, a~nie dla
-76\,800 pikseli obrazu źródłowego. Tablicę generuje drugi etap programu
-opisanego w~podrozdziale~\ref{sec:kalibracja-wewn}, w~następujących
-krokach:
-\begin{enumerate}[nosep]
-  \item Funkcja \texttt{getOptimalNewCameraMatrix} z~parametrem
-        skalowania równym 0 wyznacza macierz $\mathbf{K}_\mathrm{new}$
-        obrazu bez dystorsji, przyciętego tak, że zawiera tylko poprawne
-        piksele \cite{opencv_calib3d}. Macierz $\mathbf{K}_\mathrm{new}$
-        wyznaczono osobno dla każdej kamery.
-  \item Macierz $\mathbf{K}_\mathrm{new}$ jest skalowana do
-        rozdzielczości $96 \times 96$ wzorem~\eqref{eq:skalowanie-k}
-        z~$s_x = 96/320$ i~$s_y = 96/240$. Powstaje macierz
-        $\mathbf{K}_{96}$. Różne współczynniki skalowania zmieniają
-        proporcje obrazu z~4:3 na 1:1.
-  \item Funkcja \texttt{initUndistortRectifyMap} z~macierzami
-        $\mathbf{K}$, $\mathbf{K}_{96}$ i~współczynnikami dystorsji
-        oblicza dla każdego piksela wyjściowego jego położenie w~obrazie
-        źródłowym \cite{opencv_calib3d}.
-  \item Współrzędne zapisuje się jako 16-bitowe liczby bez znaku
-        w~formacie stałoprzecinkowym Q9.7, czyli jako współrzędną
-        pomnożoną przez 128 i~zaokrągloną do najbliższej liczby
-        całkowitej. Piksele, których źródło leży poza obrazem, oznacza się
-        wartością \texttt{0xFFFF}. Przy parametrze skalowania równym 0
-        takich pikseli nie ma w~żadnej z~sześciu tablic.
-  \item Obie tablice (współrzędne $x$ i~$y$, po 9216 wpisów) zapisuje się
-        w~pliku nagłówkowym \texttt{lut\_camN.h} jako stałe w~pamięci
-        flash. Zajmują one $2 \cdot 9216 \cdot 2~\mathrm{B} = 36\,864$~B
-        na kamerę.
-\end{enumerate}
-Macierz $\mathbf{K}_{96}$ zapisuje się osobno, w~pliku
-\texttt{camN\_K96.txt}, bo komputer nadrzędny używa jej do przeliczenia
-centroidu na kierunek (wzór~\eqref{eq:kierunek}). Parametry macierzy
-$\mathbf{K}_{96}$ zestawiono w~tab.~\ref{tab:k96}. Kąt widzenia obrazu
-po korekcji, liczony z~$\mathbf{K}_{96}$ jak w~wzorze~\eqref{eq:hfov}
-z~uwzględnieniem położenia punktu głównego, wynosi od $75{,}8^\circ$
-do $75{,}9^\circ$ w~poziomie i~ok.~$55^\circ$ w~pionie. Przycięcie
-obrazu przy parametrze skalowania równym 0 zmniejsza więc kąt widzenia
-w~poziomie o~mniej niż $0{,}2^\circ$.
+Jedna tablica LUT wykonuje naraz korekcję dystorsji i~zmianę
+rozdzielczości z~$320 \times 240$ na $96 \times 96$. Generowano ją
+w~trzech krokach \cite{opencv_calib3d}: funkcja
+\texttt{getOptimalNewCameraMatrix} (parametr skalowania 0) wyznacza
+macierz obrazu bez dystorsji zawierającego tylko poprawne piksele;
+macierz tę skaluje się wzorem~\eqref{eq:skalowanie-k} do macierzy
+$\mathbf{K}_{96}$, co zmienia proporcje z~4:3 na 1:1; funkcja
+\texttt{initUndistortRectifyMap} wyznacza dla każdego z~9216 pikseli
+wyjściowych jego położenie w~obrazie źródłowym. Współrzędne zapisano
+jako 16-bitowe liczby stałoprzecinkowe Q9.7 w~pliku
+\texttt{lut\_camN.h}, co daje 36\,864~B pamięci flash na kamerę.
+Macierze $\mathbf{K}_{96}$ (tab.~\ref{tab:k96}) trafiły na komputer
+nadrzędny, gdzie służą do wyznaczania kierunku. Przycięcie obrazu
+zmniejsza poziomy kąt widzenia o~mniej niż $0{,}2^\circ$.
 
 \begin{table}[htbp]
 \centering
@@ -203,68 +190,36 @@ cam5 & 61,42 & 91,46 & 44,71 & 45,24 & $75{,}9^\circ$ & $55{,}4^\circ$ \\
 \end{tabular}
 \end{table}
 
-\subsection{Zastosowanie tablicy na węźle}
-\label{subsec:lut-wezel}
-
-Dla każdego piksela wyjściowego węzeł odczytuje z~tablicy współrzędne
-źródłowe. Część całkowita (wartość przesunięta o~7 bitów w~prawo)
-wskazuje piksel, a~7 najmłodszych bitów to część ułamkowa $a$, $b$
-z~wzoru~\eqref{eq:interpolacja}. Interpolację dwuliniową wykonuje się
-w~arytmetyce całkowitej:
+Na węźle część całkowita współrzędnej wskazuje piksel źródłowy, a~7
+najmłodszych bitów to wagi $a$, $b$ interpolacji dwuliniowej
+(wzór~\eqref{eq:interpolacja}), liczonej w~arytmetyce całkowitej:
 \begin{equation}
   I = \Big( \big(I_{00}(128 - a) + I_{10}\,a\big)(128 - b)
-      + \big(I_{01}(128 - a) + I_{11}\,a\big)\,b \Big) \gg 14 ,
+      + \big(I_{01}(128 - a) + I_{11}\,a\big)\,b \Big) \gg 14 .
   \label{eq:lut-calkowita}
 \end{equation}
-\noindent gdzie $a, b \in \{0, \ldots, 127\}$, a~przesunięcie o~14 bitów
-dzieli wynik przez $128^2$.
 % Wzór zgodny z apply_lut() w calib_lut.py; TODO: potwierdzić z kodem firmware.
-Pikselom oznaczonym wartością \texttt{0xFFFF} przypisuje się stałą
-wartość wypełnienia, choć w~obecnych tablicach takie piksele nie
-występują. Funkcję skompilowano
-z~optymalizacją \texttt{-O2} (\ref{subsec:wezel-problemy}). Jej czas
-wykonania podano w~podrozdziale~\ref{sec:wydajnosc}.
-
-Te same tablice i~ta sama interpolacja całkowitoliczbowa posłużyły do
-przygotowania zbioru danych (\ref{sec:zbior-trening}). Trzeci etap
-programu (funkcja \texttt{apply\_lut}) odtwarza dokładnie obliczenia węzła, zamiast
-korzystać z~funkcji \texttt{remap} biblioteki OpenCV. Dzięki temu model
-był trenowany na takich samych obrazach, jakie widzi w~czasie pracy.
-Zgodność sprawdzono, przetwarzając tę samą klatkę w~Pythonie i~na
-węźle [TODO: wynik testu -- różnica maksymalnie $\pm 1$?].
-
-Tablica jest ważna tylko dla kamery i~ustawień, dla których ją
-wyznaczono. Każda kamera ma własną tablicę, a~zmiana ostrości obiektywu
-lub trybu pracy sensora wymaga ponownej kalibracji. Tablice
-wygenerowano dla wszystkich sześciu kamer i~wszystkie umieszczono
-w~oprogramowaniu węzła. Węzeł wybiera własną tablicę na podstawie adresu
-MAC płytki (\ref{subsec:wezel-siec}).
+Tę samą funkcję odtworzono w~Pythonie przy przygotowaniu zbioru danych
+(\ref{sec:zbior-trening}) [TODO: wynik testu zgodności Python--węzeł].
+Każda kamera ma własną tablicę, a~zmiana ostrości lub trybu sensora
+wymaga ponownej kalibracji. Wszystkie sześć tablic umieszczono
+w~oprogramowaniu węzła, który wybiera swoją po adresie MAC
+(\ref{subsec:wezel-siec}).
 
 
 % ---------------------------------------------------------------------
 \section{Oprogramowanie węzła}
 \label{sec:oprogramowanie-wezla}
-% Stan: ✅ / [TODO] w tekście (Wi-Fi, OTA, wersje).
 
-\subsection{Środowisko i~struktura projektu}
-\label{subsec:wezel-srodowisko}
+\subsection{Środowisko i~pętla główna}
 
-Oprogramowanie węzła napisano w~języku C++ w~środowisku ESP-IDF
-w~wersji 5.3.1, opartym na systemie FreeRTOS \cite{espressif_idf_freertos}.
-Projekt budowano narzędziem \texttt{idf.py} w~edytorze VS Code
-z~rozszerzeniem ESP-IDF. Pierwsze wersje oprogramowania powstały
-w~środowisku Arduino IDE. Przeniesiono je do ESP-IDF, które daje pełną
-kontrolę nad konfiguracją układu (pamięć podręczna, PSRAM, partycje)
-i~pozwala korzystać z~biblioteki ESP-NN \cite{espressif_espnn}.
-
-Projekt składa się z~katalogu \texttt{main} z~programem głównym oraz
-komponentów: sterownika kamery \texttt{esp32-camera}
-\cite{espressif_esp32camera}, biblioteki modelu wyeksportowanej
-z~Edge Impulse (\ref{sec:zbior-trening}) i~plików \texttt{lut\_camN.h}.
-Eksport z~Edge Impulse zawiera plik \texttt{CMakeLists.txt} przygotowany
-dla innego systemu budowania, który w~ESP-IDF powoduje błąd. Po każdym
-eksporcie trzeba go więc zastąpić własnym plikiem rejestrującym
-komponent. Najważniejsze ustawienia konfiguracji zestawiono
+Oprogramowanie węzła napisano w~C++ w~środowisku ESP-IDF 5.3.1 opartym
+na FreeRTOS \cite{espressif_idf_freertos}. Pierwsze wersje powstały
+w~Arduino IDE. Przeniesiono je do ESP-IDF, który daje pełną kontrolę
+nad konfiguracją układu i~dostęp do biblioteki ESP-NN
+\cite{espressif_espnn}. Projekt obejmuje sterownik kamery
+\texttt{esp32-camera} \cite{espressif_esp32camera}, bibliotekę modelu
+z~Edge Impulse i~pliki tablic LUT. Najważniejsze ustawienia zestawiono
 w~tab.~\ref{tab:sdkconfig}.
 
 \begin{table}[htbp]
@@ -273,7 +228,7 @@ w~tab.~\ref{tab:sdkconfig}.
 (opracowanie własne)}
 \label{tab:sdkconfig}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.4cm}
-  >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+  >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{Ustawienie} & \textbf{Wartość} & \textbf{Uzasadnienie} \\
 \midrule
@@ -285,26 +240,17 @@ Optymalizacja kompilatora & \texttt{-O2}, \texttt{main.cpp}: \texttt{-O0}
 & błąd kompilatora (\ref{subsec:wezel-problemy}) \\
 Kamera & QVGA, odcienie szarości, XCLK 20~MHz & \ref{sec:wezel} \\
 Bufory klatek & 2, tryb \texttt{GRAB\_LATEST} & zawsze najnowsza klatka \\
-Tablica partycji & [TODO] & \ref{subsec:wezel-problemy} \\
+Tablica partycji & 2 partycje OTA po 3~MB & \ref{subsec:wezel-siec} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Pętla główna}
-\label{subsec:wezel-petla}
-
-Przebieg przetwarzania jednej klatki przedstawiono na
-rys.~\ref{fig:petla-wezla}. Węzeł pobiera z~kamery najnowszą klatkę
-$320 \times 240$ w~odcieniach szarości. Sterownik kamery pracuje z~dwoma
-buforami w~trybie \texttt{GRAB\_LATEST}, więc program zawsze dostaje
-najnowszą dostępną klatkę \cite{espressif_esp32camera}. Klatka trafia do
-funkcji LUT (\ref{subsec:lut-wezel}), która tworzy obraz $96 \times 96$.
-Obraz jest przekazywany do biblioteki Edge Impulse jako sygnał wejściowy
-modelu. Funkcja \texttt{run\_classifier} wykonuje blok przetwarzania
-wstępnego Edge Impulse i~sieć neuronową. Zwraca listę wykrytych obiektów
-z~klasą, pewnością i~położeniem w~układzie $96 \times 96$. Obiekty
-z~pewnością co najmniej 0,5 są wysyłane do komputera w~pakiecie UDP
-razem z~czasem wykonania zdjęcia (\ref{sec:udp}).
+Przetwarzanie jednej klatki przedstawiono na rys.~\ref{fig:petla-wezla}.
+Węzeł pobiera najnowszą klatkę $320 \times 240$ w~odcieniach szarości,
+tablicą LUT tworzy obraz $96 \times 96$ i~przekazuje go do funkcji
+\texttt{run\_classifier} biblioteki Edge Impulse. Obiekty z~pewnością co
+najmniej 0,5 trafiają do pakietu UDP razem z~czasem wykonania zdjęcia
+(\ref{sec:udp}).
 
 \begin{figure}[htbp]
   \centering
@@ -320,186 +266,288 @@ razem z~czasem wykonania zdjęcia (\ref{sec:udp}).
 \subsection{Wnioskowanie i~pamięć}
 \label{subsec:wezel-inferencja}
 
-Biblioteka Edge Impulse wykonuje model za pomocą TensorFlow Lite Micro
-(\ref{subsec:tinyml}), a~operacje splotu realizują jądra biblioteki
-ESP-NN zoptymalizowane dla ESP32-S3 \cite{espressif_espnn}. Zastosowano
-eksport modelu bez kompilatora EON (ang.~\textit{Edge Optimized
-Neural}). Model skompilowany przez EON powodował awarię przy pierwszym wnioskowaniu, ponieważ przydzielona mu
-arena była za mała dla jąder ESP-NN.
+Model wykonuje TensorFlow Lite Micro (\ref{subsec:tinyml}) z~jądrami
+ESP-NN dla ESP32-S3 \cite{espressif_espnn}. Wariant skompilowany przez
+EON (ang.~\textit{Edge Optimized Neural}) przerywał działanie przy
+pierwszym wnioskowaniu, ponieważ przydzielona mu arena była za mała dla
+jąder ESP-NN. Eksport podaje arenę 185\,036~B, a~na ESP32-S3 model
+potrzebuje 270\,436~B, dlatego arenę powiększono o~stały zapas. Arena
+nie mieści się w~pamięci wewnętrznej (przed startem Wi-Fi największy
+wolny blok ma ok.~172~kB), więc umieszczono ją w~PSRAM.
 
-Eksport modelu docelowego podaje rozmiar areny 185\,036~B, ale na
-ESP32-S3 model potrzebuje 270\,436~B. Brakująca pamięć to bufory
-pomocnicze jąder ESP-NN, których nowsza wersja Edge Impulse Studio nie
-wlicza. Za mała arena powodowała błąd \texttt{AllocateTensors() failed}
-przy każdej klatce. Dlatego w~programie arenę powiększono o~stały zapas
-(\texttt{ARENA\_EXTRA}). Arena nie mieści się w~wewnętrznej pamięci
-SRAM: przed uruchomieniem Wi-Fi największy wolny blok ma ok.~172~kB.
-Umieszczono ją więc w~pamięci PSRAM. Po uruchomieniu Wi-Fi zostaje
-ok.~66~kB wolnej pamięci wewnętrznej.
-
-W~oryginalnej bibliotece Edge Impulse przy każdej klatce przydzielana
-i~zerowana jest arena, tworzony jest nowy interpreter i~wykonywana jest
-funkcja \texttt{AllocateTensors}, a~po wnioskowaniu wszystko jest
-usuwane. Plik \texttt{tflite\_micro.h} biblioteki zmodyfikowano tak,
-aby interpreter i~arena powstawały raz, przy pierwszym wnioskowaniu,
-a~potem były używane ponownie. Zmiana jest włączana makrem
-\texttt{EI\_PERSISTENT\_INTERPRETER}, a~arenę dostarcza program główny,
-który rezerwuje ją przed uruchomieniem Wi-Fi. Narzut biblioteki spadł
-z~13,7 do 0,8~ms na klatkę (\ref{sec:wydajnosc}). Każdy nowy eksport
-modelu nadpisuje zmodyfikowany plik, dlatego zmianę trzeba powtarzać.
-Opis zmian zamieszczono w~załączniku [TODO: odwołanie do załącznika].
+Oryginalna biblioteka przy każdej klatce od nowa przydziela arenę
+i~tworzy interpreter. Plik \texttt{tflite\_micro.h} zmodyfikowano tak,
+aby powstawały one raz, co zmniejszyło narzut z~13,7 do 0,8~ms na
+klatkę (\ref{sec:wydajnosc}). Zmianę trzeba powtarzać po każdym
+eksporcie modelu [TODO: odwołanie do załącznika].
 
 \subsection{Sieć i~aktualizacja oprogramowania}
 \label{subsec:wezel-siec}
 
-Węzeł łączy się z~siecią Wi-Fi w~paśmie 2,4~GHz (\ref{sec:komputer-siec}).
-W~oprogramowaniu zapisano tablicę, która na podstawie adresu MAC płytki
-przypisuje węzłowi nazwę (cam0--cam5), statyczny adres IP
-(192.168.1.200--192.168.1.205) i~tablicę korekcji dystorsji jego kamery
-(\ref{subsec:lut-wezel}). Dzięki temu na wszystkie węzły wgrywa się ten
-sam program.
-% UWAGA: w 3.5 napisano, że adresy IP przydziela DHCP routera –
-% uzgodnić z tym akapitem.
-[TODO: ponowne łączenie po utracie sieci.]
-
-Oprogramowanie aktualizuje się bezprzewodowo (OTA, ang.~\textit{over
-the air}). Tablica partycji zawiera dwie partycje aplikacji
-\texttt{ota\_0} i~\texttt{ota\_1} po 3~MB w~16~MB pamięci flash. Nowy
-program jest zapisywany do partycji, która nie jest w~danej chwili
-używana \cite{espressif_idf_ota}. Włączono mechanizm wycofywania
-aktualizacji: nowa wersja musi potwierdzić poprawne działanie, inaczej
-przy następnym uruchomieniu wraca poprzednia \cite{espressif_idf_ota}.
-W~oprogramowaniu węzła wersja, która nie potwierdzi działania w~ciągu
-60~s, jest wycofywana [TODO: sprawdzić, co jest warunkiem
-potwierdzenia].
+Węzeł łączy się z~siecią Wi-Fi 2,4~GHz (\ref{sec:komputer-siec}). Tablica
+w~oprogramowaniu przypisuje na podstawie adresu MAC płytki nazwę węzła
+(cam0--cam5), statyczny adres IP (192.168.1.200--205) i~tablicę LUT
+kamery, więc na wszystkie węzły wgrywa się ten sam program
+[TODO: ponowne łączenie po utracie sieci]. Oprogramowanie aktualizuje się
+bezprzewodowo (OTA, ang.~\textit{over the air}): nowa wersja trafia do
+nieużywanej z~dwóch partycji aplikacji po 3~MB, a~jeśli nie potwierdzi
+poprawnego działania, przy następnym uruchomieniu wraca poprzednia
+\cite{espressif_idf_ota} [TODO: warunek potwierdzenia].
 
 \subsection{Napotkane problemy}
 \label{subsec:wezel-problemy}
 
-Podczas implementacji napotkano następujące problemy:
 \begin{itemize}[nosep]
-  \item \textbf{Błąd kompilatora.} Kompilator GCC 13.2 kończył pracę
-        błędem wewnętrznym (ang.~\textit{internal compiler error}) na
-        plikach nagłówkowych biblioteki Edge Impulse. Plik
-        \texttt{main.cpp} kompilowano więc bez optymalizacji
-        (\texttt{-O0}), a~funkcje wykonywane dla każdego piksela,
-        m.in. funkcję LUT, oznaczono atrybutem
-        \texttt{\_\_attribute\_\_((optimize("O2")))}. Skutkiem ubocznym
-        jest brak optymalizacji kodu przetwarzania wstępnego Edge Impulse.
-  \item \textbf{Kontrola sterty.} Funkcja
-        \texttt{heap\_caps\_check\_integrity\_all}, wywoływana dwa razy na
-        klatkę w~celach diagnostycznych, sprawdzała całą pamięć, w~tym
-        8~MB PSRAM, co zajmowało ok.~400~ms na klatkę. Kontrolę
-        wyłączono.
-  \item \textbf{Rozmiar partycji.} Domyślna partycja aplikacji ma 1~MB
-        \cite{espressif_idf_partitions} i~została zapełniona w~99,9\%,
-        a~wersja z~profilerem warstw już się w~niej nie mieściła.
-        Zastosowano większą partycję, a~później tablicę z~dwiema
-        partycjami OTA po 3~MB (\ref{subsec:wezel-siec}).
-  \item \textbf{Format klatki.} Zmiana formatu lub rozdzielczości
-        kamery wymaga zmiany funkcji \texttt{ei\_camera\_capture}
-        z~przykładu Edge Impulse. Bez tego dekodowanie klatki kończyło
-        się błędem.
-  \item \textbf{Pojedyncze błędy w~pracy.} Sterownik kamery zgłasza
-        sporadycznie błąd \texttt{EV-VSYNC-OVF}, a~przy starcie pojawia
-        się jednorazowy błąd \texttt{sendto() errno=12} wynikający z~małej
-        ilości wolnej pamięci wewnętrznej.
+  \item \textbf{Błąd kompilatora.} GCC 13.2 kończył pracę błędem
+        wewnętrznym na nagłówkach Edge Impulse. Plik \texttt{main.cpp}
+        kompilowano więc z~\texttt{-O0}, a~funkcje wykonywane dla każdego
+        piksela oznaczono atrybutem \texttt{optimize("O2")}.
+  \item \textbf{Kontrola sterty.} Diagnostyczna kontrola całej pamięci,
+        w~tym 8~MB PSRAM, zajmowała ok.~400~ms na klatkę i~została
+        wyłączona.
+  \item \textbf{Rozmiar partycji.} Domyślna partycja 1~MB
+        \cite{espressif_idf_partitions} była zapełniona w~99,9\,\%,
+        dlatego zastosowano dwie partycje OTA po 3~MB.
 \end{itemize}
 
 
 % ---------------------------------------------------------------------
 \section{Komunikacja UDP i~znakowanie czasem}
 \label{sec:udp}
-% Stan: ⏳ format pakietu, synchronizacja zegarów, odbiornik – [TODO].
 
-Wyniki detekcji są wysyłane do komputera nadrzędnego protokołem UDP na
-port 5005 (\ref{sec:komputer-siec}). Pakiet zawiera identyfikator
-węzła, klasę obiektu, współrzędne centroidu $(u, v)$ w~układzie
-$96 \times 96$, pewność detekcji i~czas wykonania zdjęcia. Pola pakietu
-zestawiono w~tab.~\ref{tab:pakiet-udp}.
+Węzeł wysyła wyniki na port 5005 komputera (\ref{sec:komputer-siec})
+jednym pakietem UDP po każdej klatce, także bez detekcji. Komputer
+odróżnia dzięki temu brak obiektu od braku danych. Wysyłanie nie
+blokuje programu: jeśli pakietu nie da się wysłać, przepada, bo wynik
+po czasie i~tak traci wartość (\ref{sec:protokoly}).
+
+Zastosowano format binarny (tab.~\ref{tab:pakiet-udp}): 26-bajtowy
+nagłówek i~14 bajtów na każdą detekcję, w~kolejności
+\textit{little-endian}. Pakiet bez detekcji ma z~nagłówkami UDP i~IPv4
+54~B, a~każda detekcja dodaje 14~B. Węzeł przesyła prostokąt zwrócony
+przez bibliotekę Edge Impulse, a~środek obiektu $u = x + w/2$ liczy
+komputer. Numer sekwencyjny rośnie także przy nieudanym wysłaniu, więc
+każdy utracony pakiet widać jako lukę w~numeracji.
 
 \begin{table}[htbp]
 \centering
 \caption{Pola pakietu UDP z~wynikami detekcji (opracowanie własne)}
 \label{tab:pakiet-udp}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}
-  >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{1.8cm}
-  >{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}
+  >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X}
 \toprule
-\textbf{Pole} & \textbf{Typ} & \textbf{Rozmiar} & \textbf{Opis} \\
+\textbf{Pole} & \textbf{Rozmiar} & \textbf{Opis} \\
 \midrule
-identyfikator węzła & [TODO] & [TODO] & cam0--cam5 \\
-klasa & [TODO] & [TODO] & etykieta modelu (\texttt{container}) \\
-$u$, $v$ & [TODO] & [TODO] & centroid w~układzie $96 \times 96$ \\
-pewność & [TODO] & [TODO] & 0--1 \\
-czas zdjęcia & [TODO] & [TODO] & znacznik czasu ze sterownika kamery \\
-numer sekwencyjny & [TODO] & [TODO] & [TODO: czy jest?] \\
+\multicolumn{3}{l}{\textit{Nagłówek}} \\
+znacznik, wersja protokołu & 4 + 1~B & \texttt{FOMO}, 1 \\
+kamera, liczba detekcji $n$, flagi & 3 $\times$ 1~B & 0--5, 0--32,
+  [TODO: znaczenie flag] \\
+numer sekwencyjny & 4~B & rośnie o~1 z~każdą klatką \\
+czas zdjęcia & 8~B & $\mu$s od uruchomienia węzła \\
+czas przetwarzania & 2~B & ms \\
+rozmiar wejścia modelu & 2 $\times$ 2~B & $96 \times 96$ \\
+\midrule
+\multicolumn{3}{l}{\textit{Detekcja (powtórzona $n$ razy)}} \\
+klasa, bajt zarezerwowany & 2 $\times$ 1~B & numer klasy modelu \\
+$x$, $y$, $w$, $h$ & 4 $\times$ 2~B & prostokąt w~pikselach wejścia \\
+pewność & 4~B & liczba zmiennoprzecinkowa 0--1 \\
 \bottomrule
 \end{tabularx}
 \end{table}
-% TODO: format binarny czy tekstowy i dlaczego; rozmiar pakietu (podstawić
-% też w 3.5); co jest wysyłane, gdy brak detekcji; kilka obiektów w jednym
-% pakiecie czy osobne pakiety.
 
 Znacznik czasu pochodzi ze sterownika kamery i~wskazuje chwilę
-wykonania zdjęcia \cite{espressif_esp32camera}. W~pierwszych wersjach
-oprogramowania wysyłano moment pobrania klatki przez program. Był on
-spóźniony o~czas, przez który klatka czekała w~buforze, czyli o~wiek
-klatki (\ref{sec:wydajnosc}). Czas wykonania zdjęcia lepiej opisuje
-chwilę, której dotyczy detekcja (\ref{subsec:synchronizacja}). Zegar
-węzła liczy czas od uruchomienia układu, dlatego komputer nadrzędny
-musi przeliczyć go na własny czas [TODO: metoda -- SNTP na węzłach
-czy szacowanie przesunięcia na komputerze].
+wykonania zdjęcia \cite{espressif_esp32camera}, a~nie pobrania klatki
+z~bufora, które jest spóźnione o~wiek klatki (\ref{sec:wydajnosc}).
+Zegary węzłów nie są synchronizowane -- przesunięcie każdego z~nich
+szacuje komputer (\ref{sec:kalibracja-zewn-fuzja}).
 
-Pakiety odbiera na komputerze program w~języku Python
-(\texttt{fomo\_udp\_receiver.py}). [TODO: dekodowanie, przeliczenie
-czasu, bufor ostatnich detekcji z~każdej kamery, wykrywanie utraconych
-pakietów i~nieaktywnych węzłów.]
+Na komputerze pakiety odbiera program w~Pythonie, wykorzystany potem
+w~węźle ROS~2 (\ref{sec:ros2}). Odrzuca on pakiety o~złym znaczniku,
+wersji lub długości, rozpoznaje kamerę po polu identyfikatora
+i~sprawdza zgodność adresu IP nadawcy. Dla każdej kamery liczy pakiety
+na sekundę, utracone pakiety i~ponowne uruchomienia węzła (cofnięcie
+numeru sekwencyjnego).
 
 
 % ---------------------------------------------------------------------
 \section{Kalibracja zewnętrzna i~fuzja detekcji}
 \label{sec:kalibracja-zewn-fuzja}
-% - Orientacja i położenie kamer względem układu robota; ponieważ
-%   wyznaczane są tylko kierunki, najważniejszy jest kąt obrotu;
-%   przesunięcie ma znaczenie dla bliskich obiektów (paralaksa).
-% - Metoda ❓: z geometrii obudowy (model OpenSCAD) + korekta / obiekt
-%   referencyjny w znanych kierunkach / obszary nakładania.
-% - Przeliczenie detekcji: centroid (u, v) -> x_n = (u - cx96)/fx96
-%   (obraz już prosty) -> alfa = atan(x_n) -> theta = alfa + psi_kamery.
-%   Dokładność wynikająca z siatki FOMO (komórka 8 px).
-% - Obraz z kamer jest odbity lustrzanie w poziomie – kompensacja na PC.
-% - Algorytm fuzji:
-%   - wejście: detekcje (azymut, klasa, pewność, czas) ze wszystkich kamer,
-%   - dopasowanie w czasie: okno czasowe; kompensacja obrotu robota
-%     z odometrii,
-%   - asocjacja: detekcje z sąsiednich kamer w obszarze nakładania
-%     o różnicy kąta poniżej progu -> ten sam obiekt,
-%   - łączenie: średnia ważona pewnością lub kamera, w której obiekt jest
-%     bliżej środka kadru,
-%   - wyjście: lista obiektów (azymut, klasa, pewność, czas),
-%   - parametry (próg kąta, okno czasu, próg pewności) i ich dobór;
-%     złożoność pomijalna.
-% - Rys.: stanowisko kalibracyjne.
-% - Rys.: obiekt w obszarze nakładania widziany przez 2 kamery ->
-%   1 obiekt po fuzji.
-% - Pseudokod algorytmu.
-% Stan: ❓ (metoda kalibracji) / ⏳ (fuzja)
+
+\subsection{Wyznaczanie azymutu}
+
+Układ robota ma początek w~środku nakładki, oś $x$ do przodu i~oś $y$
+w~lewo, zgodnie z~konwencją ROS \cite{rep103}. Azymut $\theta$ mierzono
+przeciwnie do ruchu wskazówek zegara w~przedziale
+$(-180^\circ, 180^\circ]$. Każdą kamerę opisano kątem osi optycznej
+$\psi_k$ i~odległością obiektywu od środka robota $r = 110$~mm
+(\ref{sec:rozmieszczenie}). Kąty przyjęto z~projektu obudowy: cam0
+patrzy do przodu ($\psi_0 = 0^\circ$), a~kolejne kamery co $60^\circ$
+w~lewo [TODO: sprawdzenie kątów na zmontowanym robocie]. Kierunek
+detekcji wynika ze wzorów~\eqref{eq:kierunek}
+i~\eqref{eq:azymut-robota}:
+\begin{equation}
+  \theta = \psi_k + m_k \arctan\!\left(\frac{u - c_x}{f_x}\right),
+  \label{eq:azymut-detekcji}
+\end{equation}
+\noindent gdzie:
+\begin{eqwhere}[2cm]
+  \item[$f_x$, $c_x$] parametry macierzy $\mathbf{K}_{96}$ kamery
+        (tab.~\ref{tab:k96}),
+  \item[$m_k$] znak zależny od odbicia obrazu: $m_k = 1$ dla obrazu
+        odbitego, $-1$ dla nieodbitego.
+\end{eqwhere}
+Obraz zastosowanych kamer jest odbity lustrzanie w~poziomie, a~cały
+potok (kalibracja, LUT, zbiór danych) pracuje na obrazie odbitym, więc
+odbicie uwzględnia tylko znak $m_k = 1$. Komórka siatki FOMO obejmuje
+od $4{,}9^\circ$ do $7{,}4^\circ$ (wzór~\eqref{eq:rozdzielczosc-katowa}).
+Paralaksy (wzór~\eqref{eq:paralaksa}) nie korygowano, bo odległość
+obiektu nie jest znana. Przy krawędzi kadru wynosi ona ok.~$7{,}8^\circ$
+dla obiektu w~odległości 0,5~m i~ok.~$3{,}9^\circ$ dla 1~m, ale
+w~obszarze nakładania błędy dwóch kamer mają przeciwne znaki
+i~częściowo się znoszą.
+
+\subsection{Synchronizacja czasu}
+
+Zamiast synchronizować zegary węzłów, komputer szacuje przesunięcie
+zegara każdego węzła. Różnica czasu odbioru pakietu i~czasu zdjęcia to
+suma stałego przesunięcia i~zmiennego opóźnienia, więc jej minimum
+z~ostatnich pakietów odpowiada najmniejszemu opóźnieniu:
+\begin{equation}
+  o_k = \min_{i \in M_k} \left(t^{\mathrm{odb}}_i - t^{\mathrm{w}}_i\right),
+  \qquad
+  t^{\mathrm{zdj}} = t^{\mathrm{w}} + o_k - \tau_{\min},
+  \label{eq:przesuniecie-zegara}
+\end{equation}
+\noindent gdzie:
+\begin{eqwhere}[2cm]
+  \item[$M_k$] ostatnie 100 pakietów z~węzła $k$,
+  \item[$t^{\mathrm{odb}}_i$, $t^{\mathrm{w}}_i$] czas odbioru (zegar
+        komputera) i~czas zdjęcia (zegar węzła),
+  \item[$\tau_{\min}$] najmniejsze opóźnienie od zdjęcia do odbioru,
+        przyjęte jako 0,15~s [TODO: z~pomiarów].
+\end{eqwhere}
+Skok różnicy o~ponad 2~s oznacza ponowne uruchomienie węzła i~zeruje
+jego historię. Stała $\tau_{\min}$ jest wspólna dla wszystkich węzłów,
+więc nie wpływa na porównywanie detekcji między kamerami.
+
+\subsection{Algorytm fuzji}
+
+Fuzję wykonywano na poziomie decyzji (\ref{subsec:fuzja-pojecie})
+z~częstotliwością 10~Hz, dla chwili odniesienia $t_{\mathrm{ref}}$
+równej bieżącemu czasowi komputera (list.~\ref{lst:fuzja}).
+
+\begin{lstlisting}[caption={Pseudokod jednego cyklu fuzji},
+                   label={lst:fuzja}, mathescape=true, frame=single,
+                   float=htbp]
+D := detekcje z ostatnich pakietów kamer, w których
+     t_ref - t_zdj < T_w  oraz  pewność >= p_min
+dla każdej detekcji: $\theta$ ze wzoru $\eqref{eq:azymut-detekcji}$,
+     $\theta$ := $\theta$ - $\omega$(t_ref - t_zdj)       # obrót robota
+dla d z D w kolejności malejącej pewności:
+    dołącz d do najbliższej kątowo grupy tej samej klasy,
+       bez detekcji z kamery d, o ile |$\Delta\theta$| < $\gamma$
+    w przeciwnym razie utwórz nową grupę {d}
+dla każdej grupy: azymut = średnia kątowa ważona pewnością,
+    pewność = max, czas = średni czas zdjęć
+\end{lstlisting}
+
+Z~każdej kamery brano tylko ostatni pakiet, o~ile był młodszy niż okno
+$T_w = 0{,}5$~s. Obrót robota kompensowano
+wzorem~\eqref{eq:kompensacja-obrotu} [TODO: czy podłączono odometrię;
+jeśli nie -- w~testach $\omega = 0$]. Detekcje łączono metodą
+najbliższego sąsiada z~bramkowaniem (\ref{subsec:asocjacja}), a~azymut
+obiektu liczono jako średnią kątową
+(wzór~\eqref{eq:srednia-katowa}) z~wagami równymi pewności. Dwie
+detekcje z~jednej kamery zawsze dają dwa obiekty. Próg pewności
+$p_{\min}$ jest równy progowi modelu (0,5).
+
+Próg asocjacji $\gamma$ wynika z~geometrii. Obiekt widziany przez
+sąsiednie kamery leży w~polu widzenia obu, więc różnica wyznaczonych
+azymutów spełnia
+\begin{equation}
+  0 < \theta_k - \theta_{k+1} \le \mathrm{HFOV} - \frac{360^\circ}{N}
+  \approx 16^\circ,
+  \label{eq:roznica-azymutow}
+\end{equation}
+niezależnie od $r$ i~odległości obiektu. Z~zapasem na siatkę FOMO
+przyjęto $\gamma = 20^\circ$. Przykład obiektu w~obszarze nakładania
+pokazano na rys.~\ref{fig:fuzja-nakladanie}.
+
+\begin{figure}[htbp]
+  \centering
+  % TODO: zrzut z RViz (TopDownOrtho, /fomo/markers) -> imgs/fuzja_nakladanie.png
+  % \includegraphics[width=0.6\textwidth]{imgs/fuzja_nakladanie.png}
+  \fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering
+    [TODO: rysunek -- zrzut z~RViz, obiekt w~obszarze nakładania]}}
+  \caption{Obiekt w~obszarze nakładania pól widzenia kamer cam0 i~cam1
+    (widok z~góry). Pomarańczowe promienie to kierunki wyznaczone przez
+    każdą kamerę, zielona strzałka -- jeden obiekt po fuzji
+    (opracowanie własne)}
+  \label{fig:fuzja-nakladanie}
+\end{figure}
+
+Algorytm zaimplementowano w~Pythonie [TODO: wersja] jako moduł
+niezależny od ROS~2 i~sprawdzono najpierw na danych syntetycznych
+(obszar nakładania, przejście przez $\pm 180^\circ$, różne przesunięcia
+zegarów, ponowne uruchomienie węzła), a~następnie z~sześcioma węzłami
+w~węźle ROS~2.
 
 
 % ---------------------------------------------------------------------
 \section{Integracja z~ROS~2}
 \label{sec:ros2}
-% - ROS 2 krótko w kontekście użycia: węzły, tematy, publish/subscribe.
-%   Wersja i system. ⏳
-% - Węzły ESP NIE używają micro-ROS – zwykłe UDP, do ROS 2 publikuje
-%   komputer (prostota, mniej RAM na węźle, brak agenta).
-% - Węzeł ROS 2 na komputerze: odbiór -> fuzja -> publikacja.
-% - Tematy: surowe detekcje z każdej kamery i wynik fuzji. ❓ nazwy.
-% - Typ komunikatu: własny .msg (azymut, klasa, pewność, czas) lub
-%   vision_msgs. ❓
-% - Znacznik czasu w nagłówku = czas zdjęcia, nie czas publikacji.
-% - Wizualizacja w RViz: strzałki/markery kierunków wokół robota.
-% - Rys.: graf węzłów i tematów (rqt_graph).
-% - Rys.: zrzut z RViz.
-% Stan: ⏳
+
+W~ROS~2 aplikacja składa się z~węzłów wymieniających komunikaty przez
+nazwane tematy w~modelu publikuj--subskrybuj, a~komunikację realizuje
+warstwa DDS (ang.~\textit{Data Distribution Service})
+\cite{macenski_2022}. Do ROS~2 wyniki trafiają dopiero na komputerze
+(\ref{sec:wymagania}).
+
+Zastosowano ROS~2 Jazzy [TODO: ujednolicić z~3.5] w~kontenerze Dockera
+uruchomionym w~WSL~2 (Ubuntu~24.04) na komputerze nadrzędnym. Aby
+pakiety UDP z~węzłów docierały do kontenera, WSL~2 przełączono
+z~domyślnego trybu NAT na tryb lustrzany \cite{microsoft_wsl_networking},
+a~kontener uruchomiono w~trybie sieci gospodarza. W~tej konfiguracji
+nie działało automatyczne wykrywanie węzłów ROS~2 przez multicast,
+dlatego zastosowano serwer wykrywania Fast DDS na porcie 11811
+\cite{ros2_discovery_server}.
+
+\begin{figure}[!htb]
+  \centering
+  % Źródło rysunku: imgs/graf_ros2.tex (TikZ, standalone) -> PDF.
+  \includegraphics[width=0.85\textwidth]{imgs/graf_ros2.pdf}
+  \caption{Przepływ danych od węzłów kamerowych do tematów ROS~2.
+    Linią przerywaną oznaczono opcjonalny temat odometrii
+    (opracowanie własne)}
+  \label{fig:graf-ros2}
+\end{figure}
+
+Oprogramowanie podzielono na pakiet \texttt{fomo\_msgs} z~definicjami
+komunikatów i~pakiet \texttt{fomo\_fusion} z~węzłem w~Pythonie, który
+korzysta z~modułów odbioru (\ref{sec:udp}) i~fuzji
+(\ref{sec:kalibracja-zewn-fuzja}) (rys.~\ref{fig:graf-ros2}). Węzeł co
+5~ms odczytuje oczekujące pakiety UDP i~od razu publikuje detekcje,
+a~z~częstotliwością 10~Hz wykonuje fuzję i~publikuje obiekty. Parametry
+(port, klasy, pliki $\mathbf{K}_{96}$, parametry fuzji, temat odometrii)
+zapisano w~pliku YAML. Węzeł publikuje trzy tematy:
+\begin{itemize}[nosep]
+  \item \texttt{/fomo/detections} (\texttt{fomo\_msgs/CameraDetections})
+        -- detekcje z~każdego pakietu UDP wraz z~azymutami,
+  \item \texttt{/fomo/objects} (\texttt{fomo\_msgs/FusedObjectArray})
+        -- obiekty po fuzji z~klasą, azymutem, pewnością, czasem zdjęcia
+        i~listą kamer, z~częstotliwością 10~Hz,
+  \item \texttt{/fomo/markers} (\texttt{visualization\_msgs/MarkerArray})
+        -- elementy wizualizacji w~programie RViz.
+\end{itemize}
+Azymuty podawane są w~radianach w~układzie \texttt{base\_link}
+(\ref{sec:kalibracja-zewn-fuzja}).
+
+
+
+Znacznik czasu komunikatu z~detekcjami to czas wykonania zdjęcia
+przeliczony wzorem~\eqref{eq:przesuniecie-zegara}, a~nie chwila
+publikacji. Komunikat z~obiektami ma znacznik chwili $t_{\mathrm{ref}}$,
+a~każdy obiekt dodatkowo średni czas zdjęć i~listę kamer, które go
+wykryły. Wizualizacja w~RViz pokazuje kamery, ich pola widzenia,
+kierunki z~każdej kamery i~obiekty po fuzji (rys.~\ref{fig:fuzja-nakladanie}).
+Nie jest potrzebna do działania systemu.
