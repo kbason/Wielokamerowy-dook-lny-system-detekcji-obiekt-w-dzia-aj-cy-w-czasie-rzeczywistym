@@ -543,13 +543,14 @@ z~punktem dostępowym routera przez Wi-Fi w~paśmie 2,4~GHz (moduł ESP32-S3
 obsługuje tylko to pasmo); komputer również jest dołączony do routera
 przez Wi-Fi. Węzły mają stałe adresy IP (192.168.1.200--192.168.1.205),
 które oprogramowanie przypisuje im na podstawie adresu MAC płytki
-(\ref{subsec:wezel-siec}). Adres komputera nadrzędnego i~numer portu
-docelowego (5005) zapisano w~konfiguracji oprogramowania węzłów
-[TODO: jak zapewniono stały adres komputera -- rezerwacja DHCP w~routerze
-czy adres statyczny?]. Na komputerze program odbiorczy nasłuchuje na tym
-porcie na wszystkich interfejsach sieciowych. Nadawcę pakietu rozpoznaje
-po polu identyfikatora kamery, a~nie po adresie IP, więc działanie
-systemu nie zależy od adresacji sieci.
+(\ref{subsec:wezel-siec}). Te same adresy zarezerwowano w~routerze dla
+adresów MAC węzłów, dzięki czemu serwer DHCP nie przydzieli ich innym
+urządzeniom w~sieci. Adres komputera nadrzędnego i~numer portu
+docelowego (5005) zapisano w~konfiguracji oprogramowania węzłów.
+Stały adres komputera zapewnia rezerwacja w~routerze, przypisana do adresu MAC jego karty sieciowej.
+Na komputerze program odbiorczy nasłuchuje na tym porcie na wszystkich
+interfejsach sieciowych. Nadawcę pakietu rozpoznaje po polu
+identyfikatora kamery, a~nie po adresie IP.
 
 Ilość przesyłanych danych jest bardzo mała. Pojedynczy pakiet zawiera
 identyfikator węzła, klasę, współrzędne centroidu, pewność detekcji oraz
