@@ -1,26 +1,18 @@
 % =====================================================================
-% Rozdział 2 – Podstawy teoretyczne i przegląd rozwiązań (~8–9 str.)
-% Teoria niezależna od projektu („jak to działa w ogóle”).
-% Skróty z tytułów (SoC, UDP, TCP) wyjaśnić na początku rozdziału.
+% Rozdział 2 – Podstawy teoretyczne i przegląd rozwiązań
 % =====================================================================
 \chapter{Podstawy teoretyczne i~przegląd rozwiązań}
 \label{ch:teoria}
+Rozdział zawiera podstawy teoretyczne, na których opiera się projekt
+systemu. Omówiono w~nim budowę mikrokontrolerów i~układów SoC, detekcję
+obiektów na mikrokontrolerach z~metodą FOMO, model kamery i~jej
+kalibrację, fuzję danych z~wielu kamer oraz protokoły transportowe,
+wraz z~rozwiązaniami z~literatury, z~których wynikają decyzje projektowe
+z~rozdziału~\ref{ch:projekt}.
 
 % ---------------------------------------------------------------------
 \section{Mikrokontrolery i~układy SoC w~systemach wbudowanych}
 \label{sec:mcu-soc}
-% - Mikrokontroler, mikroprocesor i SoC (System on Chip) – różnice;
-%   ESP32-S3 jako SoC.
-% - Hierarchia pamięci: wewnętrzna SRAM (szybka, mała), zewnętrzna PSRAM
-%   (duża, wolniejsza), flash (program, stałe, np. LUT), cache.
-% - Instrukcje wektorowe (SIMD) – podstawa przyspieszenia ESP-NN.
-% - DMA – przesyłanie klatek z kamery bez udziału procesora.
-% - System czasu rzeczywistego (FreeRTOS): zadania, priorytety, tick.
-% - Uzasadnienie: bez tych pojęć nie da się wyjaśnić wyników z
-%   \ref{sec:oprogramowanie-wezla} i \ref{sec:wydajnosc}
-%   (arena w PSRAM, cache 64 kB, koszt kontroli sterty).
-% Stan: ✅ tekst (v2, ok. 1,5 str.); 
-%       i nr podrozdz. w Hennessym; ⏳ źródło definicji PSRAM.
 
 Węzeł kamerowy opisany w~dalszej części pracy jest systemem wbudowanym
 zbudowanym na układzie SoC (ang.~\textit{System on Chip} -- system w~jednym
@@ -120,14 +112,9 @@ okresowe przerwanie wyznaczające rozdzielczość opóźnień
 do wybranego rdzenia \cite{espressif_idf}, co pozwala oddzielić
 obliczenia od obsługi sieci i~kamery.
 
-
 % ---------------------------------------------------------------------
 \section{Detekcja obiektów na mikrokontrolerach}
 \label{sec:detekcja-mcu}
-% Stan: ✅ tekst (v2 skrócona, 2026-12-10).
-% Do sprawdzenia w kodzie SDK Edge Impulse: jak dokładnie łączone są
-% sąsiednie komórki mapy w jeden obiekt (tu opisane ogólnie, zgodnie
-% z dokumentacją: obrys zaznaczonych komórek).
 
 Detekcja obiektów, w~odróżnieniu od klasyfikacji obrazu, zwraca dla
 każdego obiektu nie tylko klasę, lecz także położenie, zwykle w~postaci
@@ -316,13 +303,9 @@ wynik modelu z~mapą komórek utworzoną z~oznaczeń
 \cite{edgeimpulse_fomo,edgeimpulse_fomo_tutorial}. Własny sposób oceny
 detekcji opisano w~podrozdziale~\ref{sec:jakosc-detekcji}.
 
-
 % ---------------------------------------------------------------------
 \section{Model kamery i~kalibracja}
 \label{sec:model-kamery}
-% Stan: ✅ tekst (v2 skrócona, 2026-12-10). Oznaczenia (u, f_x, c_x, x_n,
-% alfa) zgodne ze wzorami w 3.2 (eq:hfov-pomiar) i 3.3
-% (eq:rozdzielczosc-katowa).
 
 Wyznaczenie kierunku do obiektu na podstawie jego położenia na obrazie
 wymaga modelu rzutowania kamery, modelu zniekształceń obiektywu oraz ich
@@ -497,12 +480,9 @@ Pomiar kąta widzenia kamer opisano w~podrozdziale~\ref{sec:wezel},
 a~zmienność kąta przypadającego na piksel
 w~podrozdziale~\ref{sec:rozmieszczenie}.
 
-
 % ---------------------------------------------------------------------
 \section{Fuzja danych w~systemach wielokamerowych}
 \label{sec:fuzja-teoria}
-% Stan: ✅ tekst (v2 skrócona, 2026-12-10). Teoria do 4.6 – parametry
-% własnego algorytmu (progi, okno czasu) opisać w 4.6, nie tutaj.
 
 Gdy pola widzenia kamer się nakładają, ten sam obiekt może zostać
 wykryty przez dwie kamery. Połączenie wyników wymaga wspólnego układu
@@ -605,12 +585,9 @@ obrotu, a~przesunięcie robota się pomija. Filtrację i~śledzenie obiektów
 w~czasie, np. filtrem Kalmana \cite{barshalom_2011}, pominięto, ponieważ
 wykraczają poza zakres pracy.
 
-
 % ---------------------------------------------------------------------
 \section{Protokoły transportowe w~systemach czasu rzeczywistego}
 \label{sec:protokoly}
-% Stan: ✅ tekst (v1, ok. 1,5 str. z tabelą); ⏳ sprawdzić miejsca
-% w źródłach oznaczone (?) w komentarzach.
 
 Węzły kamerowe przesyłają wyniki detekcji do komputera nadrzędnego przez
 sieć. W~sieciach opartych na protokole IP (ang.~\textit{Internet Protocol})

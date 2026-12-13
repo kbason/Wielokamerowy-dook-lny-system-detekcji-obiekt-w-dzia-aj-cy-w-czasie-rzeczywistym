@@ -1,11 +1,13 @@
 % =====================================================================
 % Rozdział 4 – Implementacja systemu
-% Wersja 2026-12-12 (skrócona o ok. połowę względem wersji pełnej).
-% Kolejność zgodna z przepływem danych: model -> kalibracja i LUT ->
-% węzeł -> UDP -> fuzja -> ROS 2. Braki jako [TODO].
 % =====================================================================
 \chapter{Implementacja systemu}
 \label{ch:implementacja}
+Rozdział opisuje implementację systemu zaprojektowanego
+w~rozdziale~\ref{ch:projekt}. Kolejno przedstawiono zbiór danych
+i~trening modelu FOMO, kalibrację kamer i~korekcję dystorsji tablicą
+LUT, oprogramowanie węzła kamerowego, komunikację UDP ze znakowaniem
+czasem, fuzję detekcji z~wielu kamer oraz integrację z~ROS~2.
 
 % ---------------------------------------------------------------------
 \section{Zbiór danych i~trening modelu}
@@ -43,7 +45,6 @@ i~testowy. Nie zawiera on zdjęć z~jasnych pomieszczeń, a~modelu nie
 douczano po wgraniu na węzły. Wpływ tego na działanie systemu opisano
 w~podrozdziale~\ref{sec:ograniczenia}.
 
-
 \subsection{Trening modelu}
 
 Model wytrenowano w~środowisku Edge Impulse Studio 1.98.5, które
@@ -79,8 +80,6 @@ programu (\ref{subsec:wezel-inferencja}).
     \bottomrule
   \end{tabular}
 \end{table}
-
-
 
 % ---------------------------------------------------------------------
 \section{Kalibracja parametrów wewnętrznych kamer}
@@ -133,7 +132,6 @@ cam5 & 254,9 & 154,5 & 115,6 & $-0{,}413$ & 0,150 & 31 & 0,345 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
 
 % ---------------------------------------------------------------------
 \section{Korekcja dystorsji z~użyciem tablicy LUT}
@@ -220,7 +218,6 @@ Każda kamera ma własną tablicę, a~zmiana ostrości lub trybu sensora
 wymaga ponownej kalibracji. Wszystkie sześć tablic umieszczono
 w~oprogramowaniu węzła, który wybiera swoją po adresie MAC
 (\ref{subsec:wezel-siec}).
-
 
 % ---------------------------------------------------------------------
 \section{Oprogramowanie węzła}
@@ -323,7 +320,6 @@ a~funkcje wykonywane dla każdego piksela oznaczono atrybutem
 a~domyślną partycję aplikacji 1~MB \cite{espressif_idf}, zapełnioną
 w~99,9\,\%, zastąpiono dwiema partycjami OTA po 3~MB.
 
-
 % ---------------------------------------------------------------------
 \section{Komunikacja UDP i~znakowanie czasem}
 \label{sec:udp}
@@ -380,7 +376,6 @@ wersji lub długości, rozpoznaje kamerę po polu identyfikatora
 i~sprawdza zgodność adresu IP nadawcy. Dla każdej kamery liczy pakiety
 na sekundę, utracone pakiety i~ponowne uruchomienia węzła (cofnięcie
 numeru sekwencyjnego).
-
 
 % ---------------------------------------------------------------------
 \section{Kalibracja zewnętrzna i~fuzja detekcji}
@@ -513,7 +508,6 @@ niezależny od ROS~2 i~sprawdzono najpierw na danych syntetycznych
 zegarów, ponowne uruchomienie węzła), a~następnie z~sześcioma węzłami
 w~węźle ROS~2.
 
-
 % ---------------------------------------------------------------------
 \section{Integracja z~ROS~2}
 \label{sec:ros2}
@@ -562,8 +556,6 @@ zapisano w~pliku YAML. Węzeł publikuje trzy tematy:
 \end{itemize}
 Azymuty podawane są w~radianach w~układzie \texttt{base\_link}
 (\ref{sec:kalibracja-zewn-fuzja}).
-
-
 
 Znacznik czasu komunikatu z~detekcjami to czas wykonania zdjęcia
 przeliczony wzorem~\eqref{eq:przesuniecie-zegara}, a~nie chwila

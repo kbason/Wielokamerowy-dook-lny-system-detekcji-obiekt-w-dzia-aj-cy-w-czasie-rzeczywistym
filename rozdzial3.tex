@@ -1,29 +1,17 @@
 % =====================================================================
-% Rozdział 3 – Projekt systemu (~9 str.)
-% Z czego i jak zbudowany system, dlaczego tak. Bez powtarzania teorii.
+% Rozdział 3 – Projekt systemu
 % =====================================================================
 \chapter{Projekt systemu}
 \label{ch:projekt}
+W~rozdziale przedstawiono projekt systemu, czyli jego budowę sprzętową
+i~decyzje podjęte przed implementacją. Opisano wymagania i~koncepcję
+systemu, budowę węzła kamerowego, rozmieszczenie kamer wokół robota,
+obudowę montowaną na robocie JetBot oraz komputer nadrzędny i~sieć
+łączącą go z~węzłami.
+
 % ---------------------------------------------------------------------
 \section{Wymagania i~koncepcja systemu}
 \label{sec:wymagania}
-% - Wymagania funkcjonalne: wykrywanie obiektów dookoła robota,
-%   wyznaczenie kierunku, publikacja w ROS 2, kalibracja.
-% - Wymagania niefunkcjonalne: ok. 5–10 FPS na kamerę, opóźnienie rzędu
-%   kilkuset ms lub mniej, niski koszt, skalowalność liczby kamer.
-% - Uzasadnienie głównych wyborów: FOMO zamiast SSD/YOLO, int8,
-%   kalibracja szachownicą i korekcja dystorsji, fuzja na komputerze,
-%   UDP zamiast TCP.
-% - Koncepcja: 6 węzłów (ESP32-S3 + kamera + FOMO) -> Wi-Fi/UDP ->
-%   komputer nadrzędny (odbiór, fuzja) -> ROS 2.
-% - Podział obowiązków: węzeł = obraz -> detekcja; komputer =
-%   synchronizacja, fuzja, publikacja.
-% - Przepływ danych: klatka 320x240 -> LUT -> 96x96 -> FOMO -> centroid
-%   -> pakiet UDP -> odbiór -> azymut -> fuzja -> komunikat ROS 2.
-% - Rys.: schemat blokowy systemu (schemat_systemu.drawio).
-% - Rys.: przepływ danych w węźle i na komputerze.
-% Stan: ✅ tekst; ⏳ rys. przepływu danych (imgs/przeplyw_danych.drawio.png),
-%       ⏳ sprawdzić etykiety \ref do rozdz. 2, 3 i 4.
 
 System ma dostarczać robotowi mobilnemu informacji o~otaczających go
 obiektach niezależnie od kierunku, w~którym się znajdują. Na podstawie
@@ -100,7 +88,8 @@ klatkę.
 
 \subsection{Przepływ danych}
 
-Węzeł pobiera
+Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym
+przedstawiono na rys.~\ref{fig:przeplyw-danych}. Węzeł pobiera
 z~kamery klatkę o~rozdzielczości $320\times240$ pikseli w~odcieniach
 szarości. Za pomocą tablicy przekodowań LUT (ang.~\textit{Look-Up
 Table}) obraz jest jednocześnie korygowany z~dystorsji i~skalowany do
@@ -110,21 +99,16 @@ zaznaczone komórki siatki, którego środek wyznacza centroid obiektu. Wyniki, 
 ze znacznikiem czasu wykonania zdjęcia, są wysyłane w~pakiecie UDP.
 Komputer nadrzędny odbiera pakiety, przelicza położenie centroidu na
 azymut w~układzie robota, łączy detekcje pochodzące z~różnych kamer
-i~publikuje wynik jako komunikat ROS~2. Przetwarzanie klatki w~węźle
-pokazano na rys.~\ref{fig:petla-wezla}, a~przepływ danych na
-komputerze na rys.~\ref{fig:graf-ros2}.
+i~publikuje wynik jako komunikat ROS~2.
 
-% Rysunek przeplyw_danych.drawio.png wyłączony przy skracaniu (13.12) --
-% dublował rys. petla_wezla (4.4) i graf_ros2 (4.7). Aby przywrócić,
-% odkomentować (i poprawić w draw.io: OV5640, prostokąt zamiast centroidów).
-% \begin{figure}[htbp]
-%   \centering
-%   \includegraphics[width=\textwidth]{imgs/przeplyw_danych.drawio.png}
-%   \caption{Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym.
-%     Obraz nie opuszcza węzła -- przez sieć przesyłane są jedynie
-%     wyniki detekcji}
-%   \label{fig:przeplyw-danych}
-% \end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{imgs/przeplyw_danych.drawio.png}
+  \caption{Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym.
+    Obraz nie opuszcza węzła -- przez sieć przesyłane są jedynie
+    wyniki detekcji}
+  \label{fig:przeplyw-danych}
+\end{figure}
 
 \subsection{Uzasadnienie przyjętych rozwiązań}
 
@@ -143,34 +127,9 @@ Na podstawie rozdziału~\ref{ch:teoria} przyjęto następujące rozwiązania:
         (\ref{sec:protokoly}).
 \end{itemize}
 
-
 % ---------------------------------------------------------------------
 \section{Węzeł kamerowy}
 \label{sec:wezel}
-% - ESP32-S3: 2 rdzenie Xtensa LX7 240 MHz, ok. 512 kB SRAM, PSRAM 8 MB
-%   octal 80 MHz, SIMD (ESP-NN), interfejs kamery DVP, Wi-Fi 2,4 GHz.
-% - Punkt wyjścia: ESP32-CAM (AI-Thinker, ESP32-D0WD-V3, LX6, OV3660) –
-%   pierwsze zdjęcia i pierwsze wersje.
-% - Dlaczego S3: za mało RAM wewnętrznego i wolniejsza PSRAM na ESP32,
-%   brak SIMD -> ESP-NN nie przyspiesza; S3 mieści arenę modelu (270 kB)
-%   i bufory kamery.
-% - Tab.: ESP32 vs ESP32-S3 (rdzenie, taktowanie, SRAM, PSRAM, SIMD,
-%   ESP-NN, USB, cena).
-% - Kamera: sensor (OV2640 na płytce S3, wcześniej OV3660), QVGA 320x240,
-%   odcienie szarości, XCLK.
-% - Wybór kąta widzenia: mniejszy FOV (mniejsza dystorsja, więcej pikseli
-%   na obiekt, ale 6 kamer nie pokryje 360°) vs większy FOV (pokrycie
-%   z nakładaniem, większa dystorsja); wymaganie 70–90°, wybrano HFOV 76°.
-%   Rzeczywisty HFOV z kalibracji vs deklaracja producenta. 
-% - Tab.: porównanie rozważanych modułów kamer (sensor, FOV, dystorsja,
-%   dostępność).
-% - Płytka: GOOUUU ESP32-S3-CAM (N16R8: 16 MB flash, 8 MB PSRAM) –
-%   złącza, programowanie przez USB.
-% - Wzmianka: rozważano własną płytkę węzła (PCB), zrezygnowano –
-%   1–2 zdania dlaczego (czas, koszt, gotowe moduły wystarczają).
-% - Pobór prądu węzła (średni i szczytowy przy nadawaniu Wi-Fi). ⏳
-% - Rys.: zdjęcie węzła.
-% Stan: ✅ / ⏳
 Węzeł kamerowy jest jednym z~sześciu jednakowych modułów rozmieszczonych
 na obwodzie robota. Składa się z~mikrokontrolera ESP32-S3 i~modułu kamery
 z~sensorem OV5640, osadzonych na gotowej płytce ESP32-S3-CAM. Węzeł
@@ -306,18 +265,6 @@ Sposób zasilania węzłów opisano w~podrozdziale~\ref{sec:obudowa}.
 % ---------------------------------------------------------------------
 \section{Rozmieszczenie kamer}
 \label{sec:rozmieszczenie}
-% - Geometria: 6 kamer co 60° na ściankach sześciokąta foremnego.
-% - Minimalny HFOV dla pokrycia 360°: 360°/6 = 60°.
-% - Nakładanie przy HFOV 76°: ok. 16° na każdą parę sąsiednich kamer –
-%   potrzebne do fuzji i niezawodności.
-% - Martwe strefy blisko robota (kamery nie są w jednym punkcie) –
-%   odległość, od której pokrycie jest pełne.
-% - Rozdzielczość kątowa FOMO: 12 komórek w poziomie ->
-%   komórka ≈ 76°/12 ≈ 6,3°.
-% - Wysokość montażu i pochylenie kamer – widoczny zakres odległości
-%   i wysokości obiektów.
-% - Rys.: widok z góry – robot, 6 kamer, pola widzenia, obszary nakładania.
-% Stan: ⏳ (martwe strefy, wysokość)
 
 Liczbę kamer oraz ich rozmieszczenie wyznacza poziomy kąt widzenia kamery
 (HFOV, \ref{subsec:kierunek}), który dla zastosowanych kamer wynosi
@@ -397,23 +344,6 @@ w~podrozdziale~\ref{sec:jakosc-detekcji}.
 % ---------------------------------------------------------------------
 \section{Obudowa i~montaż na robocie JetBot}
 \label{sec:obudowa}
-% - Platforma: JetBot ROS AI Kit; zdemontowana przednia kamera robota.
-%   Obudowa zaprojektowana na podstawie modelu STEP robota.
-% - Forma: nakładka Ø200 mm z wcięciami na koła.
-% - Kamery: 6 osobnych modułów (korpus 14x14 mm z uszami na śruby)
-%   na ściankach sześciokąta foremnego – zgodnie z \ref{sec:rozmieszczenie}.
-% - Węzły: 6x ESP32-S3 pionowo we wsuwanych slotach.
-% - Zasilanie: po goldpinach z PCB robota; środek nakładki otwarty nad
-%   płytką robota. Rozprowadzenie zasilania 6 węzłów i bilans prądowy
-%   względem możliwości robota. ⏳
-% - Ograniczenia konstrukcyjne: strefa przy 2 antenach robota (przy
-%   wcięciach kół) pusta; chłodzenie tylko pasywne (szczeliny,
-%   bez wentylatorów).
-% - Wykonanie: model parametryczny w OpenSCAD, druk 3D (parametry druku,
-%   materiał – jeśli dostępne). ⏳
-% - Rys.: render/rzut obudowy z polami widzenia.
-% - Rys.: zdjęcie systemu zamontowanego na robocie.
-% Stan: ✅ (projekt) / ⏳ (wydruk, zdjęcia, zasilanie)
 Aby kamery znalazły się dokładnie w~położeniach wyznaczonych
 w~podrozdziale~\ref{sec:rozmieszczenie}, zaprojektowano dla nich obudowę
 wykonaną w~technologii druku~3D, montowaną na robocie JetBot ROS AI
@@ -469,15 +399,6 @@ sześciu węzłów.]
 % ---------------------------------------------------------------------
 \section{Komputer nadrzędny i~sieć}
 \label{sec:komputer-siec}
-% - Komputer: PC AMD Ryzen 5 3600, 16 GB RAM, Windows 11 Pro – odbiór UDP,
-%   fuzja, ROS 2. ✅, wersja ROS 2 i sposób uruchomienia na Windows.
-% - Sieć: węzły i komputer w lokalnej sieci Wi-Fi 2,4 GHz (wspólny
-%   router) – sprawdzić zgodność ze schematem blokowym; adresacja
-%   (statyczne IP / DHCP), port UDP. 
-% - Przepustowość: pakiety po kilkadziesiąt bajtów, ok. 9 Hz x 6 węzłów –
-%   sieć nie jest wąskim gardłem; porównanie z wysyłaniem obrazu.
-% - Rys.: topologia sieci.
-% Stan: ✅,
 Jako komputer nadrzędny zastosowano komputer stacjonarny
 z~procesorem AMD Ryzen~5 3600 (6~rdzeni, 12~wątków, taktowanie bazowe
 3,6~GHz) i~16~GB pamięci RAM, pracujący pod kontrolą systemu Windows~11.
@@ -514,3 +435,4 @@ Dla porównania przesyłanie surowych klatek QVGA w~odcieniach szarości
 wymagałoby ok.~4,1~MB/s, czyli ok.~33~Mbit/s, co we współdzielonej sieci
 Wi-Fi prowadziłoby do dużych opóźnień i~utraty danych. Dzięki
 przetwarzaniu obrazu na węzłach sieć nie jest wąskim gardłem systemu.
+

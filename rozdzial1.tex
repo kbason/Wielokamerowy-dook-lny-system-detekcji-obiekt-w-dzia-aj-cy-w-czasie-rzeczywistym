@@ -1,8 +1,12 @@
 % =====================================================================
-% Rozdział 1 – Wprowadzenie (~3 str.)
+% Rozdział 1 – Wprowadzenie
 % =====================================================================
 \chapter{Wprowadzenie}
 \label{ch:wprowadzenie}
+W~rozdziale przedstawiono motywację podjęcia tematu oraz problem, który
+rozwiązuje dookólny system detekcji obiektów. Określono w~nim cel, zakres
+i~założenia pracy, a~na końcu opisano układ dalszych rozdziałów.
+
 % ---------------------------------------------------------------------
 \section{Motywacja i~kontekst pracy}
 \label{sec:motywacja}
@@ -28,7 +32,6 @@ rzeczywistym. Zastosowanie kilku takich kamer rozmieszczonych wokół
 robota pozwala zbudować dookólny system detekcji, w~którym komputer
 robota jedynie łączy wyniki z~poszczególnych kamer.
 
-
 \section{Cel, zakres i~założenia pracy}
 \label{sec:cel-zakres}
 
@@ -40,10 +43,9 @@ algorytmu fuzji danych o~położeniu obiektów zwracanych przez
 poszczególne kamery. Wyniki działania systemu miały być dostępne jako
 komunikaty środowiska ROS~2.
 
-Do odbioru danych z~poszczególnych modułów rozważano istniejącą lub
-własną płytkę z~mikrokontrolerem pośredniczącym w~komunikacji.
-Ostatecznie węzły przesyłają wyniki bezpośrednio do komputera
-nadrzędnego przez sieć Wi-Fi (\ref{sec:wymagania}).
+Rozważano płytkę z~mikrokontrolerem pośredniczącym w~komunikacji, ale
+ostatecznie węzły przesyłają wyniki bezpośrednio do komputera przez
+sieć Wi-Fi (\ref{sec:wymagania}).
 
 Na realizację celu złożyły się następujące zadania:
 \begin{itemize}[nosep]
@@ -51,8 +53,7 @@ Na realizację celu złożyły się następujące zadania:
   \item projekt obudowy i~montaż systemu na robocie,
   \item zebranie zbioru danych i~wytrenowanie modelu FOMO,
   \item opracowanie oprogramowania węzła i~komunikacji z~komputerem,
-  \item opracowanie procedury kalibracji kamer,
-  \item opracowanie algorytmu fuzji detekcji z~wielu kamer,
+  \item opracowanie kalibracji kamer i~algorytmu fuzji detekcji,
   \item integracja systemu ze środowiskiem ROS~2,
   \item ocena jakości detekcji i~wydajności systemu.
 \end{itemize}
@@ -69,9 +70,8 @@ robota ani sterowania nim na podstawie wyników detekcji.
   \item Sześć węzłów kamerowych rozmieszczono wokół robota co
         $60^\circ$ (\ref{sec:rozmieszczenie}).
   \item Model rozpoznaje jedną klasę obiektów (pojemnik, klasa
-        \texttt{container}) oraz tło.
-        Zasada działania systemu nie zależy od klasy, a~wykrywanie
-        innych obiektów wymaga jedynie wytrenowania nowego modelu.
+        \texttt{container}) oraz tło; inne obiekty wymagają jedynie
+        nowego modelu.
   \item Każda kamera ma dostarczać wyniki z~częstotliwością
         5--10~klatek na sekundę (\ref{sec:wymagania}).
   \item Węzły komunikują się z~komputerem nadrzędnym przez sieć Wi-Fi
@@ -82,18 +82,14 @@ robota ani sterowania nim na podstawie wyników detekcji.
 
 \subsection{Ograniczenia}
 
-Model przetwarza obraz o~rozdzielczości $96 \times 96$ pikseli, dlatego
-odległe obiekty zajmują na nim tylko kilka pikseli i~przestają być
-wykrywane. Skuteczność detekcji zależy też od warunków oświetleniowych,
-w~jakich zebrano zbiór uczący. Zmierzony zasięg detekcji opisano
-w~podrozdziale~\ref{sec:jakosc-detekcji}, a~obserwowane ograniczenia,
-w~tym wpływ oświetlenia, w~podrozdziale~\ref{sec:ograniczenia}.
-
+Model przetwarza obraz $96 \times 96$ pikseli, więc odległe obiekty
+zajmują kilka pikseli i~przestają być wykrywane, a~skuteczność detekcji
+zależy od oświetlenia, w~jakim zebrano zbiór uczący
+(\ref{sec:jakosc-detekcji}, \ref{sec:ograniczenia}).
 
 % ---------------------------------------------------------------------
 \section{Układ pracy}
 \label{sec:uklad-pracy}
-% Stan: ✅ wersja robocza (13.12) – sprawdzić na końcu, gdy rozdz. 5–6 gotowe.
 
 Rozdział~\ref{ch:teoria} zawiera podstawy teoretyczne: budowę układów
 SoC, detekcję obiektów metodą FOMO, model i~kalibrację kamery, fuzję
