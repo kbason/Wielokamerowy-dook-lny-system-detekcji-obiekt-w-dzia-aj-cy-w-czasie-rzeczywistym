@@ -178,7 +178,6 @@ elementów przedstawiono w~rozdz.~\ref{ch:implementacja}.
 \label{sec:wezel}
 % - ESP32-S3: 2 rdzenie Xtensa LX7 240 MHz, ok. 512 kB SRAM, PSRAM 8 MB
 %   octal 80 MHz, SIMD (ESP-NN), interfejs kamery DVP, Wi-Fi 2,4 GHz.
-%   ⏳ sprawdzić liczby w datasheecie.
 % - Punkt wyjścia: ESP32-CAM (AI-Thinker, ESP32-D0WD-V3, LX6, OV3660) –
 %   pierwsze zdjęcia i pierwsze wersje.
 % - Dlaczego S3: za mało RAM wewnętrznego i wolniejsza PSRAM na ESP32,
@@ -191,7 +190,7 @@ elementów przedstawiono w~rozdz.~\ref{ch:implementacja}.
 % - Wybór kąta widzenia: mniejszy FOV (mniejsza dystorsja, więcej pikseli
 %   na obiekt, ale 6 kamer nie pokryje 360°) vs większy FOV (pokrycie
 %   z nakładaniem, większa dystorsja); wymaganie 70–90°, wybrano HFOV 76°.
-%   Rzeczywisty HFOV z kalibracji vs deklaracja producenta. ⏳
+%   Rzeczywisty HFOV z kalibracji vs deklaracja producenta. 
 % - Tab.: porównanie rozważanych modułów kamer (sensor, FOV, dystorsja,
 %   dostępność).
 % - Płytka: GOOUUU ESP32-S3-CAM (N16R8: 16 MB flash, 8 MB PSRAM) –
@@ -295,13 +294,21 @@ w~kadrze odcinka miarki. Kąt obliczono ze wzoru
 \end{equation}
 Dla $d =$~20~cm i~$w =$~31~cm otrzymano
 $\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie.
+Producent podaje kąt widzenia po przekątnej $120^\circ$, natomiast kąt
+po przekątnej obrazu $320 \times 240$ wyznaczony z~kalibracji kamery
+(\ref{sec:kalibracja-wewn}) wynosi ok.~$97^\circ$, a~kąt pionowy
+ok.~$55^\circ$. W~pracy przyjęto wartości wyznaczone dla używanej kamery.
 
 \subsection{Płytka węzła}
 
-Węzeł zbudowano na płytce Goouuu Tech ESP32-S3-CAM~[TODO odwołanie]
-w~wersji N16R8, z~16~MB pamięci flash i~8~MB pamięci PSRAM.
-Płytka ma dwa złącza USB-C. Pierwsze, oznaczone TTL, jest połączone
-z~portem szeregowym UART układu przez konwerter USB--UART. Drugie,
+Węzeł zbudowano na płytce ESP32-S3-CAM firmy Goouuu Tech z~modułem
+ESP32-S3-WROOM-1 w~wersji N16R8, który ma 16~MB pamięci flash
+i~8~MB pamięci PSRAM \cite{espressif_esp32s3_wroom1}. Producent płytki
+nie udostępnia dokumentacji ani schematu, dlatego opis złączy
+i~wyprowadzeń przyjęto z~dokumentacji przygotowanej przez użytkowników
+\cite{profharris_goouuu}. Płytka ma dwa złącza USB-C. Pierwsze,
+oznaczone TTL, jest połączone z~portem szeregowym UART0 układu przez
+konwerter USB--UART \cite{profharris_goouuu}. Drugie,
 oznaczone OTG, jest połączone bezpośrednio z~interfejsem USB układu
 ESP32-S3, który domyślnie obsługuje wbudowany kontroler USB Serial/JTAG
 \cite{espressif_idf_usb_serial_jtag}. Przez oba złącza można wgrywać
@@ -316,12 +323,18 @@ systemu.
 [TODO: pobór prądu węzła – średni i~szczytowy przy nadawaniu Wi-Fi.]
 Sposób zasilania węzłów opisano w~podrozdz.~\ref{sec:obudowa}.
 
-% \begin{figure}[htbp]
-%   \centering
-%   \includegraphics[width=0.5\textwidth]{imgs/wezel.jpg}
-%   \caption{Węzeł kamerowy}
-%   \label{fig:wezel}
-% \end{figure}
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: imgs/wezel.tex (TikZ, standalone; zdjęcia wezel_przod.jpg,
+  % wezel_tyl.jpg) -> PDF.
+  \includegraphics[width=\textwidth]{imgs/wezel.pdf}
+  \caption{Płytka węzła z~kamerą: a)~strona górna, b)~strona dolna.
+    1~--~kamera z~sensorem OV5640, 2~--~moduł ESP32-S3-WROOM-1,
+    3~--~złącze taśmy kamery, 4~--~złącze USB-C TTL, 5~--~złącze USB-C OTG,
+    6~--~przyciski BOOT i~RST, 7~--~konwerter USB--UART, 8~--~goldpiny,
+    9~--~gniazdo karty microSD (opracowanie własne)}
+  \label{fig:wezel}
+\end{figure}
 % ---------------------------------------------------------------------
 \section{Rozmieszczenie kamer}
 \label{sec:rozmieszczenie}
@@ -517,20 +530,29 @@ ok.~300~g.
 \section{Komputer nadrzędny i~sieć}
 \label{sec:komputer-siec}
 % - Komputer: PC AMD Ryzen 5 3600, 16 GB RAM, Windows 11 Pro – odbiór UDP,
-%   fuzja, ROS 2. ⏳ wersja ROS 2 i sposób uruchomienia na Windows.
+%   fuzja, ROS 2. ✅, wersja ROS 2 i sposób uruchomienia na Windows.
 % - Sieć: węzły i komputer w lokalnej sieci Wi-Fi 2,4 GHz (wspólny
 %   router) – sprawdzić zgodność ze schematem blokowym; adresacja
 %   (statyczne IP / DHCP), port UDP. 
 % - Przepustowość: pakiety po kilkadziesiąt bajtów, ok. 9 Hz x 6 węzłów –
 %   sieć nie jest wąskim gardłem; porównanie z wysyłaniem obrazu.
 % - Rys.: topologia sieci.
-% Stan: ⏳
+% Stan: ✅,
 Odbiór danych z~węzłów, fuzja detekcji oraz publikacja wyników w~ROS~2
 realizowane są na komputerze nadrzędnym. Zastosowano komputer stacjonarny
 z~procesorem AMD Ryzen~5 3600 (6~rdzeni, 12~wątków, taktowanie bazowe
 3,6~GHz) i~16~GB pamięci RAM, pracujący pod kontrolą systemu Windows~11.
-[ TODO - sprawdzić wersje ]Środowisko ROS~2 (dystrybucja \textit{Humble}) uruchomiono w~podsystemie
-WSL~2 (ang.~\textit{Windows Subsystem for Linux}) z~systemem Ubuntu~22.04.
+Środowisko ROS~2 w~dystrybucji Jazzy Jalisco uruchomiono w~kontenerze
+Docker (Docker Engine 29.10.2) w~podsystemie WSL~2
+(ang.~\textit{Windows Subsystem for Linux}) z~systemem Ubuntu~24.04.5~LTS.
+Jazzy jest wydaniem z~wydłużonym okresem wsparcia (LTS), a~Ubuntu~24.04
+jest dla niego platformą podstawową \cite{ros2_jazzy}. W~sieci WSL~2
+w~trybie lustrzanym nie działało automatyczne wykrywanie węzłów ROS~2
+przez komunikaty grupowe (ang.~\textit{multicast}), dlatego węzły
+zgłaszają się do serwera wykrywania Fast DDS
+(ang.~\textit{Discovery Server}) pod adresem 127.0.0.1 na porcie 11811
+\cite{ros2_discovery_server}. Konfigurację sieci opisano
+w~podrozdziale~\ref{sec:ros2}.
 Obciążenie obliczeniowe komputera jest niewielkie, ponieważ nie przetwarza
 on obrazu, a~jedynie kilka detekcji na klatkę z~każdej kamery.
 W~szczególności nie jest wykorzystywana karta graficzna -- cała inferencja
@@ -552,13 +574,15 @@ Na komputerze program odbiorczy nasłuchuje na tym porcie na wszystkich
 interfejsach sieciowych. Nadawcę pakietu rozpoznaje po polu
 identyfikatora kamery, a~nie po adresie IP.
 
-Ilość przesyłanych danych jest bardzo mała. Pojedynczy pakiet zawiera
-identyfikator węzła, klasę, współrzędne centroidu, pewność detekcji oraz
-znacznik czasu (podrozdział~\ref{sec:protokoly}). Przyjmując rozmiar
-pakietu wraz z nagłówkami rzędu 60~B, sześć węzłów pracujących
-z częstotliwością ok. 9 klatek na sekundę generuje strumień ok.
-$6 \cdot 9 \cdot 60\,\mathrm{B} \approx 3{,}2$~kB/s.
-% TODO: podstawić rzeczywisty rozmiar pakietu
+Ilość przesyłanych danych jest bardzo mała. Każdy węzeł po każdej
+klatce wysyła jeden pakiet z~numerem kamery, numerem sekwencyjnym,
+znacznikiem czasu oraz klasą, prostokątem i~pewnością każdej detekcji
+(tab.~\ref{tab:pakiet-udp}). Pakiet bez detekcji ma z~nagłówkami UDP
+i~IPv4 54~B, a~każda detekcja dodaje 14~B (\ref{sec:udp}). Przy jednej
+detekcji na klatkę sześć węzłów pracujących z~częstotliwością ok.~9
+klatek na sekundę generuje strumień
+$6 \cdot 9 \cdot 68\,\mathrm{B} \approx 3{,}7$~kB/s, a~nawet przy
+największej liczbie 32 detekcji w~pakiecie -- ok.~27~kB/s.
 Dla porównania przesyłanie surowych klatek QVGA w odcieniach szarości
 ($320 \cdot 240 = 76{,}8$~kB na klatkę) z tą samą częstotliwością
 wymagałoby przepustowości ok. 4,1~MB/s, czyli ok. 33~Mbit/s, co w sieci

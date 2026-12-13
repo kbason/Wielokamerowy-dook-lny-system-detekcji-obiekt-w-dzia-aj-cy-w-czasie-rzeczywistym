@@ -995,10 +995,129 @@ langid = {english}
 }
 
 @online{amazon_ov5640_120,
-  author       = {{[TODO: marka sprzedawcy]}},
-  title        = {[TODO: tytuł oferty]},
+  author       = {{Heemol}},
+  title        = {Heemol OV5640 5MP szerokokątny moduł kamery 120° do płyty rozwojowej ESP32, interfejs DVP, czujnik obrazu 2592 x 1944, automatyczna optymalizacja obrazu dla rozwoju ESP32 STM32 K210},
   organization = {Amazon.pl},
   url          = {https://www.amazon.pl/dp/B0H7LJLB6B},
   urldate      = {2026-12-11},
   langid       = {polish}
+}
+
+% =====================================================================
+% Wpisy do dopisania na końcu bibliografia.bib (rozdział 4, 2026-12-12).
+% espressif_idf_ota i espressif_idf_partitions są cytowane w 4.4,
+% a w repo ich brakuje.
+% =====================================================================
+
+@online{espressif_idf_ota,
+  author  = {{Espressif Systems}},
+  title   = {{ESP-IDF Programming Guide (v5.3.1): Over The Air Updates (OTA)}},
+  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/system/ota.html},
+  urldate = {2026-12-11},
+  langid  = {english}
+}
+
+@online{espressif_idf_partitions,
+  author  = {{Espressif Systems}},
+  title   = {{ESP-IDF Programming Guide (v5.3.1): Partition Tables}},
+  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-guides/partition-tables.html},
+  urldate = {2026-12-11},
+  langid  = {english}
+}
+
+% macenski_2022: przegląd ROS 2 – węzły, tematy, publish/subscribe, warstwa DDS
+@article{macenski_2022,
+  author  = {Macenski, Steven and Foote, Tully and Gerkey, Brian and Lalancette, Chris
+             and Woodall, William},
+  title   = {Robot Operating System 2: Design, architecture, and uses in the wild},
+  journal = {Science Robotics},
+  volume  = {7},
+  number  = {66},
+  pages   = {eabm6074},
+  year    = {2022},
+  doi     = {10.1126/scirobotics.abm6074},
+  langid  = {english}
+}
+
+% ros2_discovery_server: scentralizowane wykrywanie (klient–serwer) zamiast
+% domyślnego rozproszonego
+@online{ros2_discovery_server,
+  author  = {{Open Robotics}},
+  title   = {{ROS 2 Documentation (Jazzy): Using Fast DDS Discovery Server as discovery protocol}},
+  url     = {https://docs.ros.org/en/jazzy/Tutorials/Advanced/Discovery-Server/Discovery-Server.html},
+  urldate = {2026-12-12},
+  langid  = {english}
+}
+
+% microsoft_wsl_networking: domyślny tryb NAT, tryb mirrored (networkingMode=mirrored)
+@online{microsoft_wsl_networking,
+  author  = {{Microsoft}},
+  title   = {{Accessing network applications with WSL}},
+  url     = {https://learn.microsoft.com/en-us/windows/wsl/networking},
+  urldate = {2026-12-12},
+  langid  = {english}
+}
+
+% rep103: x do przodu, y w lewo, z w górę; jednostki SI (kąty w radianach)
+@online{rep103,
+  author  = {Foote, Tully and Purvis, Mike},
+  title   = {{REP 103: Standard Units of Measure and Coordinate Conventions}},
+  url     = {https://www.ros.org/reps/rep-0103.html},
+  urldate = {2026-12-12},
+  langid  = {english}
+}
+
+@misc{edgeimpulse_centroids,
+  author       = {{Edge Impulse}},
+  title        = {Object detection with centroids},
+  howpublished = {\url{https://docs.edgeimpulse.com/tutorials/end-to-end/object-detection-centroids}},
+  note         = {[dostęp: 13.12.2026]}
+}
+
+@techreport{rfc894,
+author = {Hornig, Charles},
+title = {{A Standard for the Transmission of IP Datagrams over Ethernet Networks}},
+type = {RFC},
+number = {894},
+institution = {Internet Engineering Task Force},
+year = {1984},
+doi = {10.17487/RFC0894},
+url = {https://www.rfc-editor.org/rfc/rfc894},
+langid = {english}
+}
+
+@techreport{rfc8085,
+author = {Eggert, Lars and Fairhurst, Gorry and Shepherd, Greg},
+title = {{UDP Usage Guidelines}},
+type = {RFC},
+number = {8085},
+institution = {Internet Engineering Task Force},
+year = {2017},
+doi = {10.17487/RFC8085},
+url = {https://www.rfc-editor.org/rfc/rfc8085},
+langid = {english}
+}
+@misc{edgeimpulse_fomo_kod,
+author = {{Edge Impulse}},
+title = {Kod bloku uczenia FOMO w~trybie eksperckim (Keras),
+         Edge Impulse Studio 1.98.5},
+howpublished = {Edge Impulse Studio, projekt autora},
+note = {[dostęp: 13.12.2026]},
+langid = {polish}
+}
+
+@online{profharris_goouuu,
+  author  = {{profharris}},
+  title   = {{GOOUUU\_ESP32-S3-CAM} -- opis wyprowadzeń płytki ESP32-S3-CAM},
+  url     = {https://github.com/profharris/GOOUUU_ESP32-S3-CAM},
+  urldate = {2026-12-13},
+  langid  = {polish}
+}
+
+@online{ros2_jazzy,
+  author  = {{Open Robotics}},
+  title   = {{ROS 2 Documentation: Jazzy Jalisco (jazzy)}},
+  url     = {https://docs.ros.org/en/jazzy/Releases/Release-Jazzy-Jalisco.html},
+  urldate = {2026-12-13},
+  langid  = {english}
 }

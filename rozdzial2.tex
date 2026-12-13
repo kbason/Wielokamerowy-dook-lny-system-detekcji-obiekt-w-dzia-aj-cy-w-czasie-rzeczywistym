@@ -19,8 +19,7 @@
 % - Uzasadnienie: bez tych pojęć nie da się wyjaśnić wyników z
 %   \ref{sec:oprogramowanie-wezla} i \ref{sec:wydajnosc}
 %   (arena w PSRAM, cache 64 kB, koszt kontroli sterty).
-% Stan: ✅ tekst (v2, ok. 1,5 str.); ⏳ rys. hierarchii pamięci
-%       (imgs/hierarchia_pamieci.drawio.png); ⏳ sprawdzić strony w Wolfie
+% Stan: ✅ tekst (v2, ok. 1,5 str.); 
 %       i nr podrozdz. w Hennessym; ⏳ źródło definicji PSRAM.
 
 Węzeł kamerowy opisany w~dalszej części pracy jest systemem wbudowanym
@@ -269,13 +268,20 @@ więc podane niżej osiągi są deklaracjami producenta \cite{edgeimpulse_fomo}.
 Budowę modelu przedstawiono na rys.~\ref{fig:fomo}. Sieć MobileNetV2 jest
 obcięta na warstwie \texttt{block\_6\_expand\_relu}, na której mapa cech
 jest 8~razy mniejsza od obrazu, np. obraz $96 \times 96$ daje siatkę
-$12 \times 12$. Każda komórka siatki działa jak osobny klasyfikator, który
-rozstrzyga, czy w~jej obszarze jest obiekt danej klasy, czy tło. Model
-uczy się na centroidach obiektów, a~komórkom z~obiektem nadaje się
-w~funkcji straty domyślnie 100~razy większą wagę, bo większość komórek
-zawiera tło. Podczas wnioskowania komórki z~prawdopodobieństwem powyżej
-progu wskazują obiekty, a~środek obszaru zaznaczonych komórek przyjmuje
-się za położenie obiektu \cite{edgeimpulse_fomo}.
+$12 \times 12$. Za obciętą siecią znajdują się dwa sploty $1 \times 1$:
+pierwszy z~32 filtrami i~funkcją ReLU, drugi z~$K+1$ filtrami, gdzie $K$
+to liczba klas obiektów, a~dodatkowy filtr odpowiada tłu. Po treningu na
+wyjściu dodawana jest funkcja softmax, która zamienia wyniki każdej
+komórki na prawdopodobieństwa klas \cite{edgeimpulse_fomo_kod}. Każda
+komórka siatki działa więc jak osobny klasyfikator, który rozstrzyga, czy
+w~jej obszarze jest obiekt danej klasy, czy tło. Do treningu oznaczenia
+w~postaci prostokątów są zamieniane na mapę komórek, a~komórkom
+z~obiektem nadaje się w~funkcji straty domyślnie 100~razy większą wagę,
+bo większość komórek zawiera tło
+\cite{edgeimpulse_fomo,edgeimpulse_fomo_kod}. Podczas wnioskowania
+komórki z~prawdopodobieństwem powyżej progu wskazują obiekty, a~środek
+obszaru zaznaczonych komórek przyjmuje się za położenie obiektu
+\cite{edgeimpulse_fomo}.
 
 \begin{figure}[htbp]
   \centering
@@ -339,9 +345,12 @@ Jakość detekcji opisuje się precyzją $P$, czułością $R$ i~miarą $F_1$
 \noindent gdzie TP to detekcje poprawne, FP -- detekcje fałszywe, a~FN
 -- obiekty pominięte. Detektory prostokątów porównuje się z~oznaczeniami
 na podstawie pokrycia prostokątów (IoU) \cite{zou_2023}. FOMO nie zwraca
-prostokątów, dlatego detekcje dopasowuje się według położenia centroidów
-[TODO: źródło -- sposób liczenia $F_1$ dla FOMO w~Edge Impulse]. Wyniki
-modelu przedstawiono w~podrozdziale~\ref{sec:jakosc-detekcji}.
+prostokątów, dlatego w~Edge Impulse ocenia się je miarą $F_1$ i~macierzą
+pomyłek, a~nie miarą mAP. Prostokąty z~oznaczeń są przy tym zamieniane
+na mapę komórek, z~którą porównuje się wynik modelu
+\cite{edgeimpulse_centroids}. Dokumentacja nie opisuje dokładnie, jak
+dopasowywane są komórki, dlatego własny sposób oceny detekcji opisano
+w~podrozdziale~\ref{sec:jakosc-detekcji}.
 
 
 % ---------------------------------------------------------------------
@@ -679,7 +688,7 @@ ogranicza też tempo nadawania, gdy odbiorca lub sieć nie nadążają
 Ceną za niezawodność jest opóźnienie. Gdy jeden segment zaginie, dane
 wysłane po nim czekają u~odbiorcy, aż brakujący segment zostanie
 dostarczony ponownie, nawet jeśli same dotarły wcześniej
-(ang.~\textit{head-of-line blocking}) \cite{kurose_2021}. Małe wiadomości
+(ang.~\textit{head-of-line blocking}) \cite{rfc9114}. Małe wiadomości
 mogą być dodatkowo wstrzymywane i~łączone w~większe segmenty przez
 algorytm Nagle'a \cite{rfc896}; aplikacja może go wyłączyć
 \cite{rfc9293}.
@@ -697,13 +706,15 @@ pilnuje kolejności. Datagram może więc zaginąć, dotrzeć dwukrotnie albo
 wyprzedzić datagram wysłany wcześniej \cite{kurose_2021}. Zachowane są za
 to granice wiadomości: jeden wysłany datagram to jeden odebrany datagram.
 Datagram powinien mieścić się w~jednej ramce sieci lokalnej (MTU,
-ang.~\textit{maximum transmission unit}, zwykle 1500~B). Większy zostaje
-podzielony na fragmenty, a~do odtworzenia potrzebne są wszystkie
-\cite{kurose_2021}. Porównanie obu protokołów zestawiono
-w~tab.~\ref{tab:tcp-udp}.
+ang.~\textit{maximum transmission unit}, w~sieci Ethernet 1500~B
+\cite{rfc894}). Większy zostaje podzielony na fragmenty, a~utrata
+jednego fragmentu oznacza utratę całego datagramu \cite{rfc8085}.
+Porównanie obu protokołów zestawiono w~tab.~\ref{tab:tcp-udp}.
 % rfc768: s. 1 (format nagłówka, brak gwarancji dostarczenia i braku duplikatów)
 % rfc9293: podrozdz. 3.1 (Data Offset min. 5 słów = 20 B)
-% kurose_2021: podrozdz. 3.3 i 3.3.1 (UDP); 4.3.2 (fragmentacja, MTU 1500 B) (?)
+% kurose_2021: podrozdz. 3.3 i 3.3.1 (UDP)
+% rfc894: część „Frame Format” (pole danych ramki Ethernet maks. 1500 oktetów)
+% rfc8085: podrozdz. 3.2 (utrata jednego fragmentu = utrata całego pakietu)
 
 \begin{table}[htbp]
 \centering

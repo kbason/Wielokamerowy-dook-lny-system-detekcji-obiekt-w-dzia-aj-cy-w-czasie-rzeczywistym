@@ -14,9 +14,10 @@
 \subsection{Zbiór danych}
 
 System wykrywa obiekty jednej klasy: biały, walcowy pojemnik
-z~jasnoniebieską etykietą [TODO: wymiary], oznaczony w~modelu jako
-\texttt{container}. Wykrywanie innych obiektów wymaga tylko nowego
-zbioru danych i~ponownego treningu (\ref{sec:cel-zakres}).
+z~jasnoniebieską etykietą, o~średnicy 100~mm i~wysokości 150~mm,
+oznaczony w~modelu jako \texttt{container}. Wykrywanie innych obiektów
+wymaga tylko nowego zbioru danych i~ponownego treningu
+(\ref{sec:cel-zakres})..
 
 Zdjęcia wykonywano osobnym programem dla węzła ESP32-S3. Węzeł
 uruchamia serwer HTTP (ang.~\textit{Hypertext Transfer Protocol})
@@ -28,8 +29,9 @@ sensora co podczas kalibracji (\ref{sec:kalibracja-wewn}), aby można je
 było ponownie przetworzyć po zmianie tablicy LUT.
 
 Wszystkie zdjęcia wykonano kamerą cam3 w~kilku pomieszczeniach, przy
-różnym oświetleniu [TODO: jakie]. Zebrano 382 zdjęcia z~pojemnikiem
-i~85 zdjęć tła [TODO: zakres odległości i~położeń w~kadrze]. Każde
+sztucznym oświetleniu o~różnym natężeniu. Zebrano 382 zdjęcia
+z~pojemnikiem, ustawionym w~odległości od 0,5 do 1,5~m od kamery
+w~różnych miejscach kadru, oraz 85 zdjęć tła. Każde
 zdjęcie przetworzono tablicą LUT kamery cam3 (\ref{sec:lut}) do obrazu
 $96 \times 96$ programem w~języku Python, który powtarza obliczenia
 węzła. Model jest więc trenowany na obrazach o~tej samej geometrii, jaką
@@ -70,7 +72,7 @@ programu (\ref{subsec:wezel-inferencja}).
     Model                       & FOMO, MobileNetV2 \cite{sandler_2018}, mnożnik 0,35 \\
     Cykle / współczynnik uczenia & 120 / 0,001 \\
     Optymalizator               & Adam \\
-    Augmentacja                 & [TODO] \\
+    Augmentacja                 & Włączona \\
     Kwantyzacja / próg pewności & int8 / 0,5 \\
     Eksport                     & biblioteka C++ (TFLite Micro, bez EON) \\
     \bottomrule
@@ -82,10 +84,13 @@ programu (\ref{subsec:wezel-inferencja}).
 Po wgraniu na węzły model działał wyraźnie gorzej w~jasnym
 pomieszczeniu: nie wykrywał pojemnika na środku kadru cam3, a~cam2
 zgłaszała fałszywy obiekt z~pewnością 0,96. Średnia jasność klatek
-z~węzła wynosiła tam 124, a~zdjęcia ze zbioru 73 w~skali 0--255
-[TODO: przyczyna]. Pojemnik zajmował ok.~10 pikseli szerokości, czyli
-jedną--dwie komórki siatki FOMO. Wpływ mogło mieć też to, że zbiór
-zawiera zdjęcia JPEG, a~węzeł przetwarza obraz nieskompresowany.
+z~węzła wynosiła tam 124, a~zdjęć ze zbioru 73 w~skali 0--255.
+Prawdopodobną przyczyną jest więc to, że zbiór zebrano wyłącznie przy
+sztucznym oświetleniu i~nie zawierał on tak jasnych scen. Pojemnik
+zajmował ok.~10 pikseli szerokości, czyli jedną--dwie komórki siatki
+FOMO, co odpowiada odległości z~zakresu zdjęć w~zbiorze. Wpływ mogło
+mieć też to, że zbiór zawiera zdjęcia JPEG, a~węzeł przetwarza obraz
+nieskompresowany.
 [TODO: czy dozbierano zdjęcia w~jasnych pomieszczeniach i~z~jakim
 wynikiem; jeśli nie -- przenieść do \ref{sec:ograniczenia}.]
 
@@ -98,8 +103,8 @@ Każdą kamerę skalibrowano osobno metodą Zhanga
 (\ref{subsec:kalibracja-zhang}) w~rozdzielczości pracy $320 \times 240$,
 ponieważ macierz kamery zależy od rozdzielczości
 \cite{opencv_calib_tutorial}. Ostrości obiektywu po kalibracji nie
-zmieniano. Użyto własnego programu w~Pythonie z~biblioteką OpenCV
-[TODO: wersje] i~szachownicy z~$9 \times 7$ narożnikami wewnętrznymi,
+zmieniano. Użyto własnego programu w~języku Python~3.13 z~bibliotekami OpenCV~5.0
+i~NumPy~2.5 oraz szachownicy z~$9 \times 7$ narożnikami wewnętrznymi,
 fotografowanej od 30 do 32 razy na kamerę. Narożniki wykrywano funkcją
 \texttt{findChessboardCorners} i~uściślano funkcją
 \texttt{cornerSubPix}, a~parametry wyznaczała funkcja
@@ -198,7 +203,6 @@ najmłodszych bitów to wagi $a$, $b$ interpolacji dwuliniowej
       + \big(I_{01}(128 - a) + I_{11}\,a\big)\,b \Big) \gg 14 .
   \label{eq:lut-calkowita}
 \end{equation}
-% Wzór zgodny z apply_lut() w calib_lut.py; TODO: potwierdzić z kodem firmware.
 Tę samą funkcję odtworzono w~Pythonie przy przygotowaniu zbioru danych
 (\ref{sec:zbior-trening}) [TODO: wynik testu zgodności Python--węzeł].
 Każda kamera ma własną tablicę, a~zmiana ostrości lub trybu sensora
@@ -278,8 +282,8 @@ wolny blok ma ok.~172~kB), więc umieszczono ją w~PSRAM.
 Oryginalna biblioteka przy każdej klatce od nowa przydziela arenę
 i~tworzy interpreter. Plik \texttt{tflite\_micro.h} zmodyfikowano tak,
 aby powstawały one raz, co zmniejszyło narzut z~13,7 do 0,8~ms na
-klatkę (\ref{sec:wydajnosc}). Zmianę trzeba powtarzać po każdym
-eksporcie modelu [TODO: odwołanie do załącznika].
+klatkę (\ref{sec:wydajnosc}). Eksport modelu nadpisuje ten plik, więc
+zmianę trzeba powtarzać po każdym nowym eksporcie.
 
 \subsection{Sieć i~aktualizacja oprogramowania}
 \label{subsec:wezel-siec}
@@ -452,9 +456,10 @@ dla każdej grupy: azymut = średnia kątowa ważona pewnością,
 \end{lstlisting}
 
 Z~każdej kamery brano tylko ostatni pakiet, o~ile był młodszy niż okno
-$T_w = 0{,}5$~s. Obrót robota kompensowano
-wzorem~\eqref{eq:kompensacja-obrotu} [TODO: czy podłączono odometrię;
-jeśli nie -- w~testach $\omega = 0$]. Detekcje łączono metodą
+$T_w = 0{,}5$~s. Węzeł fuzji może kompensować obrót robota
+wzorem~\eqref{eq:kompensacja-obrotu}, pobierając prędkość kątową
+$\omega$ z~tematu odometrii, jednak odometrii nie podłączono, więc we
+wszystkich testach $\omega = 0$. Detekcje łączono metodą
 najbliższego sąsiada z~bramkowaniem (\ref{subsec:asocjacja}), a~azymut
 obiektu liczono jako średnią kątową
 (wzór~\eqref{eq:srednia-katowa}) z~wagami równymi pewności. Dwie
@@ -486,7 +491,7 @@ pokazano na rys.~\ref{fig:fuzja-nakladanie}.
   \label{fig:fuzja-nakladanie}
 \end{figure}
 
-Algorytm zaimplementowano w~Pythonie [TODO: wersja] jako moduł
+Algorytm zaimplementowano w~Pythonie 3.12.3 jako moduł
 niezależny od ROS~2 i~sprawdzono najpierw na danych syntetycznych
 (obszar nakładania, przejście przez $\pm 180^\circ$, różne przesunięcia
 zegarów, ponowne uruchomienie węzła), a~następnie z~sześcioma węzłami
@@ -503,8 +508,8 @@ warstwa DDS (ang.~\textit{Data Distribution Service})
 \cite{macenski_2022}. Do ROS~2 wyniki trafiają dopiero na komputerze
 (\ref{sec:wymagania}).
 
-Zastosowano ROS~2 Jazzy [TODO: ujednolicić z~3.5] w~kontenerze Dockera
-uruchomionym w~WSL~2 (Ubuntu~24.04) na komputerze nadrzędnym. Aby
+Zastosowano ROS~2 Jazzy w~kontenerze Dockera uruchomionym w~WSL~2
+(Ubuntu~24.04) na komputerze nadrzędnym (\ref{sec:komputer-siec}). Aby
 pakiety UDP z~węzłów docierały do kontenera, WSL~2 przełączono
 z~domyślnego trybu NAT na tryb lustrzany \cite{microsoft_wsl_networking},
 a~kontener uruchomiono w~trybie sieci gospodarza. W~tej konfiguracji
@@ -517,7 +522,7 @@ dlatego zastosowano serwer wykrywania Fast DDS na porcie 11811
   % Źródło rysunku: imgs/graf_ros2.tex (TikZ, standalone) -> PDF.
   \includegraphics[width=0.85\textwidth]{imgs/graf_ros2.pdf}
   \caption{Przepływ danych od węzłów kamerowych do tematów ROS~2.
-    Linią przerywaną oznaczono opcjonalny temat odometrii
+    Opcjonalny temat odometrii oznaczono przerywanym obrysem
     (opracowanie własne)}
   \label{fig:graf-ros2}
 \end{figure}

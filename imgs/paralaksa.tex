@@ -1,0 +1,50 @@
+% Rys. 2.x – paralaksa kamery przesuniętej względem środka robota (widok z góry).
+% Kompilacja: pdflatex paralaksa.tex -> paralaksa.pdf
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,angles,quotes,calc,decorations.pathreplacing}
+
+\definecolor{akcent}{RGB}{51,102,170}   % niebieski jak w model_otworkowy.pdf
+
+\begin{document}
+\begin{tikzpicture}[scale=1.0,font=\small,>={Stealth[length=2mm]}]
+  \def\R{1.5}                       % promień obrysu robota
+  \coordinate (O) at (0,0);
+  \coordinate (C) at (45:\R);       % kamera na obwodzie robota
+  \coordinate (P) at (4.6,1.9);     % obiekt
+
+  % robot
+  \fill[gray!12] (O) circle (\R);
+  \draw[gray!70] (O) circle (\R);
+  \node[gray!80!black,font=\footnotesize] at (-0.3,-0.85) {robot};
+
+  % kierunki
+  \draw[thick] (O) -- (P);
+  \draw[thick,akcent] (C) -- (P);
+
+  % oś optyczna kamery (wzdłuż promienia robota)
+  \draw[dashed,gray] (C) -- ($(O)!2.5!(C)$) node[above right=-2pt,font=\footnotesize,gray!80!black] {oś optyczna};
+
+  % kamera
+  \begin{scope}[shift={(C)},rotate=45]
+    \fill[akcent!20,draw=akcent] (-0.09,-0.14) rectangle (0.09,0.14);
+  \end{scope}
+
+  % odcinek r
+  \draw[thin] (O) -- (C) node[midway,above left=-1pt] {$r$};
+
+  % odległość d
+  \node[below=1pt] at ($(O)!0.6!(P)$) {$d$};
+
+  % kąt delta przy obiekcie
+  \pic[draw,angle radius=2.3cm,angle eccentricity=1.25,
+       "$\delta$"] {angle = C--P--O};
+
+  % punkty
+  \fill (O) circle (1.6pt) node[below left=-1pt] {$O$};
+  \fill[akcent] (C) circle (1.6pt) node[above left=0pt] {$C$};
+  \fill (P) circle (1.8pt) node[right] {$P$};
+\end{tikzpicture}
+\end{document}
