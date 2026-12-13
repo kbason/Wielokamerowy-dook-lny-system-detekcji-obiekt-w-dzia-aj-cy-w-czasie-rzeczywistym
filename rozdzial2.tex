@@ -25,7 +25,7 @@
 Węzeł kamerowy opisany w~dalszej części pracy jest systemem wbudowanym
 zbudowanym na układzie SoC (ang.~\textit{System on Chip} -- system w~jednym
 układzie scalonym). System wbudowany to system przetwarzania informacji
-umieszczony wewnątrz większego urządzenia \cite{marwedel_2021}. Wykonuje
+umieszczony wewnątrz większego urządzenia. Wykonuje
 jedno, z~góry określone zadanie przy ograniczonej pamięci, mocy obliczeniowej
 i~energii, często z~wymaganiami czasowymi \cite{marwedel_2021}.
 
@@ -42,15 +42,14 @@ moduł radiowy Wi-Fi, akceleratory sprzętowe lub kilka rdzeni
 \cite{marwedel_2021}. Granica między MCU a~SoC jest umowna:
 producenci opisują mikrokontrolery z~wbudowanym Wi-Fi jako SoC oparte na
 mikrokontrolerze \cite{espressif_esp32s3_ds}. Do tej grupy należy ESP32-S3,
-opisany w~podrozdz.~\ref{sec:wezel}.
+opisany w~podrozdziale~\ref{sec:wezel}.
 
 \subsection{Hierarchia pamięci}
 
-Ze względu na wysoki koszt szybkiej pamięci oraz niższą szybkość pamięci o dużej pojemności, pamięć komputera organizuje się hierarchicznie: im bliżej rdzenia, tym jest mniejsza i szybsza
-\cite{hennessy_2019}, \cite{marwedel_2021}.
+Ze względu na wysoki koszt szybkiej pamięci oraz niższą szybkość pamięci o~dużej pojemności, pamięć komputera organizuje się hierarchicznie: im bliżej rdzenia, tym jest mniejsza i~szybsza.
 Hierarchia działa, bo programy odwołują się najczęściej do danych używanych
 przed chwilą i~do adresów sąsiednich (lokalność czasowa i~przestrzenna)
-\cite{hennessy_2019}. W~układach SoC występują zwykle cztery
+\cite{hennessy_2019,marwedel_2021}. W~układach SoC występują zwykle cztery
 poziomy pamięci (rys.~\ref{fig:hierarchia-pamieci}):
 \begin{itemize}[nosep]
   \item \textbf{wewnętrzna SRAM} (ang.~\textit{static RAM}) -- setki
@@ -66,8 +65,8 @@ poziomy pamięci (rys.~\ref{fig:hierarchia-pamieci}):
         kod wykonuje się wprost z~niej przez pamięć podręczną
         (ang.~\textit{execute in place}, XIP).
 \end{itemize}
-Taką organizację ma m.in. ESP32-S3 \cite[rozdz.~4]{espressif_esp32s3_trm},
-\cite{espressif_idf_memtypes}.
+Taką organizację ma m.in. ESP32-S3
+\cite{espressif_esp32s3_trm,espressif_idf}.
 
 \begin{figure}[htbp]
   \centering
@@ -85,20 +84,19 @@ procesor czeka, aż cała linia zostanie sprowadzona z~wolniejszej pamięci
 \cite{hennessy_2019}. Algorytmy przeglądające w~każdej klatce duże
 tablice -- wagi sieci neuronowej lub tablicę przekodowań obrazu -- są więc
 wrażliwe na rozmiar pamięci podręcznej i~na to, w~której pamięci leżą dane.
-Widać to w~pomiarach w~podrozdz.~\ref{sec:wydajnosc}.
+Widać to w~pomiarach w~podrozdziale~\ref{sec:wydajnosc}.
 
 \subsection{Instrukcje wektorowe SIMD}
 
 Instrukcje SIMD (ang.~\textit{single instruction, multiple data}) wykonują
-tę samą operację na kilku danych naraz, zapisanych w~jednym szerokim rejestrze
-\cite{hennessy_2019}, \cite{marwedel_2021}.
+tę samą operację na kilku danych naraz, zapisanych w~jednym szerokim rejestrze.
 Rejestr 128-bitowy mieści 16 liczb 8-bitowych, więc jedna instrukcja zastępuje
 16 zwykłych. W~sieciach neuronowych podstawową operacją jest mnożenie
 z~akumulacją (ang.~\textit{multiply-accumulate}, MAC): $a \leftarrow a + w
 \cdot x$. SIMD przyspiesza je najbardziej, gdy dane są wąskimi liczbami
 całkowitymi ułożonymi w~pamięci kolejno i~z~wyrównaniem
-\cite{hennessy_2019} -- stąd znaczenie kwantyzacji do 8~bitów
-(podrozdz.~\ref{sec:detekcja-mcu}).
+\cite{hennessy_2019,marwedel_2021} -- stąd znaczenie kwantyzacji do 8~bitów
+(\ref{sec:detekcja-mcu}).
 
 Kod SIMD pisze się zwykle ręcznie, dlatego producenci dostarczają biblioteki
 gotowych jąder obliczeniowych dla warstw sieci. Biblioteka CMSIS-NN dla
@@ -118,34 +116,31 @@ Przy dwóch buforach kamera zapisuje nową klatkę do jednego, a~program
 przetwarza klatkę z~drugiego \cite{espressif_esp32camera}. Akwizycja
 i~obliczenia idą wtedy równolegle, ale przetwarzana klatka ma już swój
 ,,wiek'' -- od jej rejestracji minęło trochę czasu. Ten wiek wchodzi
-w~opóźnienie systemu (podrozdz.~\ref{sec:wydajnosc}).
+w~opóźnienie systemu (\ref{sec:wydajnosc}).
 
 \subsection{Systemy czasu rzeczywistego i~RTOS}
 
 System czasu rzeczywistego to system, którego poprawność zależy nie tylko od
-wyniku, lecz także od chwili, w~której wynik powstaje
-\cite{kopetz_2011}. Według Kopetza termin
+wyniku, lecz także od chwili, w~której wynik powstaje. Według Kopetza termin
 (ang.~\textit{deadline}) jest twardy, gdy jego przekroczenie może mieć poważne
 skutki, oraz typu \textit{firm}, gdy spóźniony wynik jest bezużyteczny, ale
 nie szkodzi \cite{kopetz_2011}. Detekcja obiektów wokół robota
 należy do tej drugiej grupy: spóźniony wynik opisuje nieaktualne położenie,
 więc się go odrzuca, a~po chwili przychodzi nowy. Ten argument wraca przy
-wyborze protokołu w~podrozdz.~\ref{sec:protokoly}.
+wyborze protokołu w~podrozdziale~\ref{sec:protokoly}.
 
 System operacyjny czasu rzeczywistego (ang.~\textit{real-time operating
 system}, RTOS), np. FreeRTOS, dzieli program na zadania o~stałych
 priorytetach. Planista uruchamia zawsze gotowe zadanie o~najwyższym
-priorytecie i~wywłaszcza zadanie bieżące, gdy tylko takie się pojawi
-\cite{barry_freertos}. Zadanie czekające na dane, np. na
-element kolejki, jest zablokowane i~nie zużywa czasu procesora
-\cite{barry_freertos}. Czas w~RTOS odmierza takt
+priorytecie i~wywłaszcza zadanie bieżące, gdy tylko takie się pojawi. Zadanie czekające na dane, np. na
+element kolejki, jest zablokowane i~nie zużywa czasu procesora. Czas w~RTOS odmierza takt
 systemowy (ang.~\textit{tick}) -- okresowe przerwanie, którego częstotliwość
 wyznacza rozdzielczość opóźnień \cite{barry_freertos}.
 W~układach dwurdzeniowych stosuje się wariant symetryczny
 (ang.~\textit{symmetric multiprocessing}, SMP), w~którym zadanie można
-przypiąć do wybranego rdzenia \cite{espressif_idf_freertos}. Pozwala to
+przypiąć do wybranego rdzenia \cite{espressif_idf}. Pozwala to
 oddzielić obliczenia od obsługi sieci i~kamery
-(podrozdz.~\ref{sec:oprogramowanie-wezla}).
+(\ref{sec:oprogramowanie-wezla}).
 
 
 % ---------------------------------------------------------------------
@@ -172,14 +167,14 @@ MobileNet zastępują zwykły splot splotem rozdzielnym w~głębokości
 (ang.~\textit{depthwise separable convolution}): każdy kanał wejściowy
 jest filtrowany osobnym filtrem $D_K \times D_K$, a~potem splot
 $1 \times 1$ łączy kanały w~$N$ map wyjściowych. Liczba operacji MAC
-(podrozdział~\ref{sec:mcu-soc}) maleje względem zwykłego splotu
-w~stosunku \cite{howard_2017}
+(\ref{sec:mcu-soc}) maleje względem zwykłego splotu
+w~stosunku
 \begin{equation}
   \frac{K_\mathrm{r}}{K_\mathrm{s}} = \frac{1}{N} + \frac{1}{D_K^2} ,
   \label{eq:koszt-rozdzielny}
 \end{equation}
 czyli dla filtrów $3 \times 3$ 8--9 razy, przy niewielkim spadku
-dokładności \cite{howard_2017}. Mnożnik szerokości
+dokładności. Mnożnik szerokości
 $\alpha_\mathrm{w} \in (0, 1]$ zmniejsza liczbę kanałów w~każdej warstwie,
 a~liczba obliczeń i~parametrów maleje w~przybliżeniu
 $\alpha_\mathrm{w}^2$-krotnie \cite{howard_2017}. Sieć MobileNetV2 jest
@@ -234,10 +229,10 @@ FOMO & centroidy na siatce komórek & próg i~obrys zaznaczonych komórek
 
 \vspace{2pt}
 {\footnotesize \textsuperscript{a}~z~siecią MobileNet, wejście
-$300 \times 300$ \cite{howard_2017};
+$300 \times 300$;
 \textsuperscript{b}~MobileNetV2 $\alpha_\mathrm{w} = 0{,}35$, wejście
 $96 \times 96$ w~odcieniach szarości, mikrokontroler Cortex-M7, dane
-producenta \cite{edgeimpulse_fomo}.}
+producenta.}
 \end{table}
 
 \subsection{Uczenie maszynowe na mikrokontrolerach}
@@ -251,7 +246,7 @@ Micro (TFLM) interpreter odczytuje model zapisany w~formacie FlatBuffer
 i~wykonuje kolejne operacje. Aplikacja przekazuje bibliotece jeden ciągły
 obszar pamięci, tzw. arenę (ang.~\textit{tensor arena}), a~pamięć jest
 przydzielana tylko podczas inicjalizacji. Tensory, które nie są potrzebne
-jednocześnie, dzielą w~arenie to samo miejsce \cite{david_2021}, więc jej
+jednocześnie, dzielą w~arenie to samo miejsce, więc jej
 rozmiar zależy od największego chwilowego zapotrzebowania sieci.
 Domyślne implementacje operacji można zastąpić zoptymalizowanymi, np.
 z~biblioteki ESP-NN \cite{david_2021,espressif_espnn}. Umiejscowienie
@@ -272,16 +267,15 @@ $12 \times 12$. Za obciętą siecią znajdują się dwa sploty $1 \times 1$:
 pierwszy z~32 filtrami i~funkcją ReLU, drugi z~$K+1$ filtrami, gdzie $K$
 to liczba klas obiektów, a~dodatkowy filtr odpowiada tłu. Po treningu na
 wyjściu dodawana jest funkcja softmax, która zamienia wyniki każdej
-komórki na prawdopodobieństwa klas \cite{edgeimpulse_fomo_kod}. Każda
+komórki na prawdopodobieństwa klas. Każda
 komórka siatki działa więc jak osobny klasyfikator, który rozstrzyga, czy
 w~jej obszarze jest obiekt danej klasy, czy tło. Do treningu oznaczenia
 w~postaci prostokątów są zamieniane na mapę komórek, a~komórkom
 z~obiektem nadaje się w~funkcji straty domyślnie 100~razy większą wagę,
-bo większość komórek zawiera tło
-\cite{edgeimpulse_fomo,edgeimpulse_fomo_kod}. Podczas wnioskowania
+bo większość komórek zawiera tło. Podczas wnioskowania
 komórki z~prawdopodobieństwem powyżej progu wskazują obiekty, a~środek
 obszaru zaznaczonych komórek przyjmuje się za położenie obiektu
-\cite{edgeimpulse_fomo}.
+\cite{edgeimpulse_fomo,edgeimpulse_fomo_kod}.
 
 \begin{figure}[htbp]
   \centering
@@ -299,8 +293,8 @@ o~zmniejszonej rozdzielczości, ale nie wyznacza jego rozmiaru
 \cite{zhou_2019,edgeimpulse_fomo}. Położenie obiektu jest znane
 z~dokładnością do jednej komórki, czyli 8~pikseli obrazu wejściowego.
 Obiektów, których centroidy wypadają w~tej samej komórce, nie da się
-rozróżnić \cite{edgeimpulse_fomo}, a~metoda działa lepiej, gdy obiekty mają
-podobną wielkość \cite{edgeimpulse_fomo_tutorial}. Według producenta model
+rozróżnić, a~metoda działa lepiej, gdy obiekty mają
+podobną wielkość \cite{edgeimpulse_fomo,edgeimpulse_fomo_tutorial}. Według producenta model
 z~siecią MobileNetV2 $\alpha_\mathrm{w} = 0{,}35$ i~wejściem $96 \times 96$
 w~odcieniach szarości osiąga 30 klatek na sekundę na mikrokontrolerze
 Cortex-M7 przy ok.~240~kB pamięci RAM \cite{edgeimpulse_fomo}. Wpływ
@@ -322,14 +316,14 @@ całkowite 8-bitowe (int8). Stosuje się do tego odwzorowanie afiniczne
 $S$ -- skala, a~$Z$ -- punkt zerowy, czyli liczba całkowita odpowiadająca
 $r = 0$. W~TensorFlow Lite wagi są kwantowane symetrycznie ($Z = 0$),
 z~osobną skalą dla każdego kanału wyjściowego splotu, a~aktywacje
-asymetrycznie, z~jedną skalą na cały tensor \cite{litert_quant_spec}.
+asymetrycznie, z~jedną skalą na cały tensor \cite{litert_quant}.
 Iloczyny liczb 8-bitowych sumuje się w~akumulatorze 32-bitowym, więc cała
 sieć jest wykonywana bez arytmetyki zmiennoprzecinkowej \cite{jacob_2018}.
 Wagi zajmują 4~razy mniej pamięci \cite{krishnamoorthi_2018}, a~w~128-bitowym
 rejestrze SIMD mieści się 16 wartości int8 zamiast 4 wartości float32
-(podrozdział~\ref{sec:mcu-soc}). Przy kwantyzacji po treningu
+(\ref{sec:mcu-soc}). Przy kwantyzacji po treningu
 (ang.~\textit{post-training quantization}, PTQ) zakresy aktywacji szacuje
-się na reprezentatywnym zbiorze danych \cite{litert_ptq}. Dla wielu sieci
+się na reprezentatywnym zbiorze danych. Dla wielu sieci
 splotowych dokładność różni się wtedy od modelu float32 o~mniej niż 2
 punkty procentowe \cite{krishnamoorthi_2018}. Sposób kwantyzacji modelu
 użytego w~pracy opisano w~podrozdziale~\ref{sec:zbior-trening}.
@@ -344,11 +338,12 @@ Jakość detekcji opisuje się precyzją $P$, czułością $R$ i~miarą $F_1$
 \end{equation}
 \noindent gdzie TP to detekcje poprawne, FP -- detekcje fałszywe, a~FN
 -- obiekty pominięte. Detektory prostokątów porównuje się z~oznaczeniami
-na podstawie pokrycia prostokątów (IoU) \cite{zou_2023}. FOMO nie zwraca
+na podstawie pokrycia prostokątów (IoU, ang.~\textit{intersection over
+union}) \cite{zou_2023}. FOMO nie zwraca
 prostokątów, dlatego w~Edge Impulse ocenia się je miarą $F_1$ i~macierzą
 pomyłek, a~nie miarą mAP. Prostokąty z~oznaczeń są przy tym zamieniane
 na mapę komórek, z~którą porównuje się wynik modelu
-\cite{edgeimpulse_centroids}. Dokumentacja nie opisuje dokładnie, jak
+\cite{edgeimpulse_fomo,edgeimpulse_fomo_tutorial}. Dokumentacja nie opisuje dokładnie, jak
 dopasowywane są komórki, dlatego własny sposób oceny detekcji opisano
 w~podrozdziale~\ref{sec:jakosc-detekcji}.
 
@@ -368,9 +363,8 @@ parametrów, wyznaczanych w~procesie kalibracji.
 \label{subsec:model-otworkowy}
 
 W~modelu otworkowym (ang.~\textit{pinhole camera model}) wszystkie
-promienie biegną przez jeden punkt -- środek rzutowania $C$
-\cite{hartley_2004}. Oś $Z_c$ układu kamery pokrywa się z~osią optyczną,
-oś $X_c$ jest skierowana w~prawo, a~oś $Y_c$ w~dół \cite{opencv_calib3d}.
+promienie biegną przez jeden punkt -- środek rzutowania $C$. Oś $Z_c$ układu kamery pokrywa się z~osią optyczną,
+oś $X_c$ jest skierowana w~prawo, a~oś $Y_c$ w~dół.
 Punkt $P = (X_c, Y_c, Z_c)$ rzutuje się na współrzędne znormalizowane
 $(x, y)$, a~potem na współrzędne piksela $(u, v)$
 \cite{hartley_2004,opencv_calib3d}:
@@ -419,7 +413,7 @@ nie jego odległość. Dlatego system opisany w~pracy podaje azymut obiektu
 \label{subsec:dystorsja}
 
 Rzeczywiste obiektywy zniekształcają obraz, głównie radialnie, a~w~mniejszym
-stopniu stycznie \cite{opencv_calib3d}. W~modelu Browna--Conrady'ego,
+stopniu stycznie. W~modelu Browna--Conrady'ego,
 stosowanym w~bibliotece OpenCV, współrzędne znormalizowane $(x, y)$
 przechodzą we współrzędne zniekształcone $(x_d, y_d)$
 \cite{opencv_calib3d,brown_1966}:
@@ -473,10 +467,10 @@ reprojekcji
 \noindent gdzie $\mathbf{p}_j$ to położenie $j$-tego punktu wykryte na
 obrazie, $\hat{\mathbf{p}}_j$ -- położenie obliczone z~modelu, a~$N$ --
 liczba punktów na wszystkich zdjęciach. Biblioteka OpenCV zwraca tę
-wartość jako wynik kalibracji \cite{opencv_calib3d}. Współczynniki
+wartość jako wynik kalibracji. Współczynniki
 dystorsji nie zależą od rozdzielczości obrazu, ale macierz kamery trzeba
 przeskalować, gdy rozdzielczość pracy różni się od rozdzielczości
-kalibracji \cite{opencv_calib_tutorial}. Kalibrację kamer systemu opisano
+kalibracji \cite{opencv_calib3d}. Kalibrację kamer systemu opisano
 w~podrozdziale~\ref{sec:kalibracja-wewn}.
 
 \subsection{Korekcja dystorsji i~zmiana rozdzielczości obrazu}
@@ -531,7 +525,7 @@ wzoru~\eqref{eq:rzut-otworkowy}
   \label{eq:kierunek}
 \end{equation}
 Gdy punkt główny leży w~środku obrazu o~szerokości $W$ pikseli, poziomy
-kąt widzenia wynosi
+kąt widzenia (HFOV, ang.~\textit{horizontal field of view}) wynosi
 \begin{equation}
   \mathrm{HFOV} = 2 \arctan\left(\frac{W}{2 f_x}\right) .
   \label{eq:hfov}
@@ -674,9 +668,9 @@ co gwarantują.
 \subsection{Protokół TCP}
 
 Przed wysłaniem danych TCP nawiązuje połączenie: obie strony wymieniają
-trzy segmenty (ang.~\textit{three-way handshake}) \cite{rfc9293}. Dane są
+trzy segmenty (ang.~\textit{three-way handshake}). Dane są
 traktowane jako ciągły strumień bajtów, który dociera do odbiorcy
-w~całości, bez powtórzeń i~w~kolejności nadania \cite{rfc9293}. Odbiorca
+w~całości, bez powtórzeń i~w~kolejności nadania. Odbiorca
 potwierdza odebrane dane, a~nadawca ponawia segmenty, dla których
 potwierdzenie nie przyszło w~wyznaczonym czasie \cite{rfc9293}. TCP
 ogranicza też tempo nadawania, gdy odbiorca lub sieć nie nadążają
@@ -698,10 +692,9 @@ algorytm Nagle'a \cite{rfc896}; aplikacja może go wyłączyć
 \subsection{Protokół UDP}
 
 UDP jest znacznie prostszy. Każda wiadomość jest wysyłana jako osobny
-datagram, bez nawiązywania połączenia \cite{rfc768}. Nagłówek ma tylko
-8~bajtów: port nadawcy, port odbiorcy, długość i~sumę kontrolną
-\cite{rfc768}, podczas gdy nagłówek TCP ma co najmniej 20~bajtów
-\cite{rfc9293}. UDP nie potwierdza odbioru, nie ponawia transmisji i~nie
+datagram, bez nawiązywania połączenia. Nagłówek ma tylko
+8~bajtów: port nadawcy, port odbiorcy, długość i~sumę kontrolną,
+podczas gdy nagłówek TCP ma co najmniej 20~bajtów \cite{rfc768,rfc9293}. UDP nie potwierdza odbioru, nie ponawia transmisji i~nie
 pilnuje kolejności. Datagram może więc zaginąć, dotrzeć dwukrotnie albo
 wyprzedzić datagram wysłany wcześniej \cite{kurose_2021}. Zachowane są za
 to granice wiadomości: jeden wysłany datagram to jeden odebrany datagram.
@@ -746,7 +739,7 @@ Typowe zastosowania & WWW, poczta, przesyłanie plików
 UDP jest właściwym wyborem dla aplikacji, które same chcą decydować, co
 i~kiedy wysłać, i~tolerują niewielkie straty danych \cite{kurose_2021}.
 Wynik detekcji ma termin typu \textit{firm}
-(podrozdz.~\ref{sec:mcu-soc}): po czasie jest bezużyteczny. Ponowienie
+(\ref{sec:mcu-soc}): po czasie jest bezużyteczny. Ponowienie
 zagubionego pakietu dostarczyłoby informację o~położeniu obiektu sprzed
 chwili, a~w~tym czasie węzeł wysyła już wynik z~następnej klatki.
 Retransmisje TCP nie poprawiają więc jakości danych, tylko wstrzymują
@@ -759,7 +752,7 @@ Rezygnacja z~TCP przenosi część zadań do aplikacji. Numer sekwencyjny
 w~pakiecie pozwala odbiorcy wykryć utracone pakiety, duplikaty i~zmianę
 kolejności, a~znacznik czasu pozwala ocenić wiek danych i~zestawić
 w~czasie pakiety z~różnych źródeł \cite{rfc3550}. Takie pola zastosowano
-w~pakiecie wysyłanym przez węzły (podrozdz.~\ref{sec:udp}).
+w~pakiecie wysyłanym przez węzły (\ref{sec:udp}).
 % rfc3550: podrozdz. 5.1 (pola sequence number i timestamp)
 
 \subsection{Sieć Wi-Fi jako medium transmisyjne}
@@ -767,15 +760,16 @@ w~pakiecie wysyłanym przez węzły (podrozdz.~\ref{sec:udp}).
 W~sieci Wi-Fi (IEEE~802.11) wszystkie urządzenia dzielą ten sam kanał
 radiowy. Przed nadaniem stacja nasłuchuje kanału i~odczekuje losowy czas,
 aby uniknąć kolizji (CSMA/CA, ang.~\textit{carrier sense multiple access
-with collision avoidance}) \cite{kurose_2021}. Czas dostarczenia ramki
+with collision avoidance}). Czas dostarczenia ramki
 zależy więc od liczby nadających urządzeń i~od zakłóceń, a~przy tym
 zmienia się od ramki do ramki (ang.~\textit{jitter}). Ramki wysyłane do
 jednego odbiorcy są potwierdzane w~warstwie łącza danych, a~przy braku
-potwierdzenia ponawiane \cite{kurose_2021}. UDP w~sieci Wi-Fi nie jest
+potwierdzenia ponawiane. UDP w~sieci Wi-Fi nie jest
 zatem całkiem pozbawiony retransmisji, ale liczba prób jest ograniczona
-i~po ich wyczerpaniu ramka przepada \cite{kurose_2021}. Pasmo 2,4~GHz ma
-tylko trzy wzajemnie niezachodzące kanały (1, 6 i~11) i~jest
-współdzielone z~sąsiednimi sieciami \cite{kurose_2021}. Wpływ tych
-zjawisk na opóźnienie systemu pokazano w~podrozdz.~\ref{sec:wydajnosc}.
+i~po ich wyczerpaniu ramka przepada. W~planie
+11~kanałów pasma 2,4~GHz tylko trzy kanały wzajemnie się nie pokrywają
+(1, 6 i~11) \cite{kurose_2021}, a~samo pasmo jest współdzielone
+z~sąsiednimi sieciami. Wpływ tych
+zjawisk na opóźnienie systemu pokazano w~podrozdziale~\ref{sec:wydajnosc}.
 % kurose_2021: podrozdz. 7.3.1 (kanały 2,4 GHz), 7.3.2 (CSMA/CA,
 % potwierdzenia ACK i ponawianie ramek)

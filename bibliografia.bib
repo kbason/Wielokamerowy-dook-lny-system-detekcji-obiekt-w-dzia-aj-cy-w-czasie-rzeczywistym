@@ -8,27 +8,6 @@
   langid       = {english}
 }
 
-@manual{espressif_esp32s3_ds,
-  author       = {{Espressif Systems}},
-  title        = {{ESP32-S3 Series Datasheet}},
-  version      = {2.0},
-  organization = {Espressif Systems},
-  url          = {https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf},
-  urldate      = {2026-11-12},
-  langid       = {english}
-}
-
-@manual{espressif_esp32s3_trm,
-  author       = {{Espressif Systems}},
-  title        = {{ESP32-S3 Technical Reference Manual}},
-  version      = {1.8},
-  organization = {Espressif Systems},
-  url          = {https://www.espressif.com/documentation/esp32-s3_technical_reference_manual_en.pdf},
-  urldate      = {2026-11-12},
-  note         = {Rozdział: Processor Instruction Extensions (PIE)},
-  langid       = {english}
-}
-
 @manual{espressif_esp32s3_wroom1,
   author       = {{Espressif Systems}},
   title        = {{ESP32-S3-WROOM-1 \& ESP32-S3-WROOM-1U Datasheet}},
@@ -49,198 +28,16 @@
   langid       = {english}
 }
 
-@online{espressif_espnn,
-  author       = {{Espressif Systems}},
-  title        = {{ESP-NN: Optimized NN (Neural Network) functions for Espressif chips}},
-  version      = {1.3.1},
-  url          = {https://components.espressif.com/components/espressif/esp-nn/versions/1.3.1/readme},
-  urldate      = {2026-11-12},
-  note         = {Repozytorium: \url{https://github.com/espressif/esp-nn}},
-  langid       = {english}
-}
-
-@online{espressif_pie_blog,
-  author       = {{Espressif Systems}},
-  title        = {{Introduction to the ESP32-S3/ESP32-P4 Processor Instruction Extensions (PIE)}},
-  year         = {2024},
-  url          = {https://developer.espressif.com/blog/2024/12/pie-introduction/},
-  urldate      = {2026-11-12},
-  langid       = {english}
-}
-% ===================================================================
-% Nowe wpisy do bibliografii – podrozdział 2.1 (2026-11-25)
-% Dopisać do głównego pliku .bib. Wpisy espressif_esp32s3_ds,
-% espressif_esp32s3_trm, espressif_espnn są już w bibliografia_mikrokontroler.bib.
-% Przed oddaniem sprawdzić DOI i wydania (zwłaszcza wolf_2017 i kopetz_2011).
-% ===================================================================
-
-@book{marwedel_2021,
-  author    = {Marwedel, Peter},
-  title     = {Embedded System Design: Embedded Systems Foundations of
-               Cyber-Physical Systems, and the Internet of Things},
-  edition   = {4},
-  publisher = {Springer},
-  address   = {Cham},
-  year      = {2021},
-  doi       = {10.1007/978-3-030-60910-8},
-  note      = {Open Access},
-  langid    = {english}
-}
-
-@book{wolf_2017,
-  author    = {Wolf, Marilyn},
-  title     = {Computers as Components: Principles of Embedded Computing
-               System Design},
-  edition   = {4},
-  publisher = {Morgan Kaufmann},
-  address   = {Cambridge, MA},
-  year      = {2017},
-  langid    = {english}
-}
-
-@book{hennessy_2019,
-  author    = {Hennessy, John L. and Patterson, David A.},
-  title     = {Computer Architecture: A Quantitative Approach},
-  edition   = {6},
-  publisher = {Morgan Kaufmann},
-  address   = {Cambridge, MA},
-  year      = {2019},
-  langid    = {english}
-}
-
-@book{kopetz_2011,
-  author    = {Kopetz, Hermann},
-  title     = {Real-Time Systems: Design Principles for Distributed Embedded
-               Applications},
-  edition   = {2},
-  publisher = {Springer},
-  address   = {New York},
-  year      = {2011},
-  doi       = {10.1007/978-1-4419-8237-7},
-  langid    = {english}
-}
-
-@manual{barry_freertos,
-  author       = {Barry, Richard and {The FreeRTOS Team}},
-  title        = {{Mastering the FreeRTOS Real Time Kernel: A Hands-On
-                  Tutorial Guide}},
-  version      = {1.0},
-  organization = {Amazon Web Services},
-  url          = {https://www.freertos.org/Documentation/Mastering-the-FreeRTOS-Real-Time-Kernel.v1.0.pdf},
-  urldate      = {2026-11-25},
-  langid       = {english}
-}
-
-@misc{lai_2018,
-  author        = {Lai, Liangzhen and Suda, Naveen and Chandra, Vikas},
-  title         = {{CMSIS-NN}: Efficient Neural Network Kernels for {Arm}
-                   {Cortex-M} {CPUs}},
-  year          = {2018},
-  eprint        = {1801.06601},
-  archivePrefix = {arXiv},
-  url           = {https://arxiv.org/abs/1801.06601},
-  langid        = {english}
-}
-
-@online{espressif_esp32camera,
-  author  = {{Espressif Systems}},
-  title   = {{esp32-camera: ESP32 compatible driver for OV2640, OV3660, OV5640,
-             OV7670 and OV7725 image sensors}},
-  url     = {https://github.com/espressif/esp32-camera},
-  urldate = {2026-11-25},
-  note    = {README, sekcja „General Information”},
-  langid  = {english}
-}
-
-@online{espressif_idf_freertos,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): FreeRTOS (IDF)}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/system/freertos_idf.html},
-  urldate = {2026-11-25},
-  langid  = {english}
-}
-
-@online{espressif_idf_memtypes,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): Memory Types}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-guides/memory-types.html},
-  urldate = {2026-11-25},
-  langid  = {english}
-}
-@book{kurose_2021,
-author = {Kurose, James F. and Ross, Keith W.},
-title = {Computer Networking: A Top-Down Approach},
-edition = {8},
-publisher = {Pearson},
-address = {Hoboken, NJ},
-year = {2021},
-langid = {english}
-}
-
-@techreport{rfc768,
-author = {Postel, Jon},
-title = {{User Datagram Protocol}},
-type = {RFC},
-number = {768},
-institution = {Internet Engineering Task Force},
-year = {1980},
-doi = {10.17487/RFC0768},
-url = {https://www.rfc-editor.org/rfc/rfc768},
-langid = {english}
-}
-
-@techreport{rfc9293,
-author = {Eddy, Wesley},
-title = {{Transmission Control Protocol (TCP)}},
-type = {RFC},
-number = {9293},
-institution = {Internet Engineering Task Force},
-year = {2022},
-doi = {10.17487/RFC9293},
-url = {https://www.rfc-editor.org/rfc/rfc9293},
-langid = {english}
-}
-
-@techreport{rfc896,
-author = {Nagle, John},
-title = {{Congestion Control in IP/TCP Internetworks}},
-type = {RFC},
-number = {896},
-institution = {Internet Engineering Task Force},
-year = {1984},
-doi = {10.17487/RFC0896},
-url = {https://www.rfc-editor.org/rfc/rfc896},
-langid = {english}
-}
-
-@techreport{rfc3550,
-author = {Schulzrinne, Henning and Casner, Stephen and
-Frederick, Ron and Jacobson, Van},
-title = {{RTP: A Transport Protocol for Real-Time Applications}},
-type = {RFC},
-number = {3550},
-institution = {Internet Engineering Task Force},
-year = {2003},
-doi = {10.17487/RFC3550},
-url = {https://www.rfc-editor.org/rfc/rfc3550},
-langid = {english}
-}
 
 @online{waveshare_jetbot_ros,
   author  = {{Waveshare}},
   title   = {{JetBot ROS AI Kit}},
   url     = {https://www.waveshare.com/wiki/JetBot_ROS_AI_Kit},
   urldate = {2026-11-26},
+  note    = {Sekcja „Resources” – model 3D robota (JetBot\_ROS\_AI\_Kit\_3D.zip)},
   langid  = {english}
 }
 
-@online{waveshare_jetbot_ros_3d,
-  author  = {{Waveshare}},
-  title   = {{JetBot ROS AI Kit 3D}},
-  url     = {https://www.waveshare.com/wiki/File:JetBot_ROS_AI_Kit_3D.zip},
-  urldate = {2026-11-26},
-  langid  = {english}
-}
 
 @online{openscad,
   author  = {{OpenSCAD}},
@@ -249,6 +46,7 @@ langid = {english}
   urldate = {2026-11-26},
   langid  = {english}
 }
+
 @online{bambulab_p2s,
   author  = {{Bambu Lab}},
   title   = {{Bambu Lab P2S}},
@@ -256,137 +54,6 @@ langid = {english}
   urldate = {2026-11-26},
   langid  = {english}
 }
-% zhang_2000: podrozdz. 2.1 (model, macierz A, wzór (1)),
-% 3.1-3.2 (rozw. zamknięte, LM, wzór (10)), 3.3 (dystorsja k1, k2, wzory (11)-(12))
-@article{zhang_2000,
-  author  = {Zhang, Zhengyou},
-  title   = {A Flexible New Technique for Camera Calibration},
-  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
-  volume  = {22},
-  number  = {11},
-  pages   = {1330--1334},
-  year    = {2000},
-  doi     = {10.1109/34.888718},
-  langid  = {english}
-}
-
-% hartley_2004: rozdz. 6.1 (kamera skończona, P = K[R|t]) (?),
-% 6.2.2 (rzut wsteczny punktu na półprostą) (?)
-@book{hartley_2004,
-  author    = {Hartley, Richard and Zisserman, Andrew},
-  title     = {Multiple View Geometry in Computer Vision},
-  edition   = {2},
-  publisher = {Cambridge University Press},
-  year      = {2004},
-  doi       = {10.1017/CBO9780511811685},
-  langid    = {english}
-}
-
-% brown_1966: dystorsja decentrująca (styczna) - cały artykuł
-@article{brown_1966,
-  author  = {Brown, Duane C.},
-  title   = {Decentering Distortion of Lenses},
-  journal = {Photogrammetric Engineering},
-  volume  = {32},
-  number  = {3},
-  pages   = {444--462},
-  year    = {1966},
-  langid  = {english}
-}
-
-% opencv_calib3d: sekcja „Detailed Description” (model otworkowy, macierz K,
-% model dystorsji, dystorsja beczkowa i poduszkowa)
-@online{opencv_calib3d,
-  author  = {{OpenCV}},
-  title   = {{Camera Calibration and 3D Reconstruction (calib3d)}},
-  url     = {https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html},
-  urldate = {2026-11-27},
-  langid  = {english}
-}
-
-% liu_2016: podrozdz. 2.1 (model SSD, domyślne prostokąty)
-@inproceedings{liu_2016,
-  author    = {Liu, Wei and Anguelov, Dragomir and Erhan, Dumitru and Szegedy, Christian
-               and Reed, Scott and Fu, Cheng-Yang and Berg, Alexander C.},
-  title     = {{SSD}: Single Shot MultiBox Detector},
-  booktitle = {Computer Vision -- ECCV 2016},
-  series    = {Lecture Notes in Computer Science},
-  volume    = {9905},
-  pages     = {21--37},
-  publisher = {Springer},
-  year      = {2016},
-  doi       = {10.1007/978-3-319-46448-0_2},
-  langid    = {english}
-}
-
-% redmon_2016: podrozdz. 2 (Unified Detection – siatka S x S, prostokąty i klasy)
-@inproceedings{redmon_2016,
-  author    = {Redmon, Joseph and Divvala, Santosh and Girshick, Ross and Farhadi, Ali},
-  title     = {You Only Look Once: Unified, Real-Time Object Detection},
-  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
-  pages     = {779--788},
-  year      = {2016},
-  doi       = {10.1109/CVPR.2016.91},
-  langid    = {english}
-}
-
-% sandler_2018: podrozdz. 3.3 (odwrócone residuum), 4 (współczynnik szerokości),
-% 6.2 i tab. 6 (SSD300, YOLOv2, MNetV2 + SSDLite: parametry i MAdd)
-@inproceedings{sandler_2018,
-  author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and Zhmoginov, Andrey
-               and Chen, Liang-Chieh},
-  title     = {{MobileNetV2}: Inverted Residuals and Linear Bottlenecks},
-  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
-  pages     = {4510--4520},
-  year      = {2018},
-  langid    = {english}
-}
-
-% david_2021: streszczenie i podrozdz. 1 (ograniczenia TinyML, 100-1000x, kilobajty pamięci)
-@inproceedings{david_2021,
-  author    = {David, Robert and Duke, Jared and Jain, Advait and Janapa Reddi, Vijay
-               and Jeffries, Nat and Li, Jian and Kreeger, Nick and Nappier, Ian
-               and Natraj, Meghna and Wang, Tiezhen and Warden, Pete and Rhodes, Rocky},
-  title     = {{TensorFlow Lite Micro}: Embedded Machine Learning for {TinyML} Systems},
-  booktitle = {Proceedings of Machine Learning and Systems 3 (MLSys 2021)},
-  year      = {2021},
-  langid    = {english}
-}
-
-% jacob_2018: podrozdz. 2.1 (schemat kwantyzacji, wzór (1)), 2.4 (akumulator i bias int32)
-@inproceedings{jacob_2018,
-  author    = {Jacob, Benoit and Kligys, Skirmantas and Chen, Bo and Zhu, Menglong
-               and Tang, Matthew and Howard, Andrew and Adam, Hartwig and Kalenichenko, Dmitry},
-  title     = {Quantization and Training of Neural Networks for Efficient
-               Integer-Arithmetic-Only Inference},
-  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
-  pages     = {2704--2713},
-  year      = {2018},
-  langid    = {english}
-}
-
-% krishnamoorthi_2018: wstęp (4x mniejszy model, 2-3x szybciej), 2.6 (per-channel),
-% 3.1 (PTQ, dane kalibracyjne), 3.2 (QAT), streszczenie pkt 1 (strata < 2%)
-@misc{krishnamoorthi_2018,
-  author        = {Krishnamoorthi, Raghuraman},
-  title         = {Quantizing deep convolutional networks for efficient inference: A whitepaper},
-  year          = {2018},
-  eprint        = {1806.08342},
-  archivePrefix = {arXiv},
-  url           = {https://arxiv.org/abs/1806.08342},
-  langid        = {english}
-}
-
-% edgeimpulse_fomo: sekcje „How does this work”, „Heat maps”, „Training on centroids”,
-% „Object weighting”, „MobileNet cut point”, wydajność (< 100 kB RAM, Cortex-M4F 80 MHz)
-@online{edgeimpulse_fomo,
-  author  = {{Edge Impulse}},
-  title   = {{FOMO: Object detection for constrained devices}},
-  url     = {https://docs.edgeimpulse.com/studio/projects/learning-blocks/blocks/object-detection/fomo},
-  urldate = {2026-11-27},
-  langid  = {english}
-}
-
 
 @inproceedings{hymel_2023,
   author    = {Hymel, Shawn and Banbury, Colby and Situnayake, Daniel and
@@ -401,26 +68,6 @@ langid = {english}
   eprint    = {2212.03332},
   archivePrefix = {arXiv},
   url       = {https://arxiv.org/abs/2212.03332},
-  langid    = {english}
-}
-
-@online{edgeimpulse_fomo,
-  author  = {{Edge Impulse}},
-  title   = {{FOMO: Object detection for constrained devices}},
-  url     = {https://docs.edgeimpulse.com/docs/edge-impulse-studio/learning-blocks/object-detection/fomo-object-detection-for-constrained-devices},
-  urldate = {2026-12-08},
-  langid  = {english}
-}
-
-@inproceedings{sandler_2018,
-  author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and
-               Zhmoginov, Andrey and Chen, Liang-Chieh},
-  title     = {{MobileNetV2}: Inverted Residuals and Linear Bottlenecks},
-  booktitle = {Proceedings of the IEEE Conference on Computer Vision and
-               Pattern Recognition (CVPR)},
-  pages     = {4510--4520},
-  year      = {2018},
-  doi       = {10.1109/CVPR.2018.00474},
   langid    = {english}
 }
 
@@ -448,18 +95,7 @@ langid = {english}
   langid        = {english}
 }
 
-@online{espressif_idf_httpd,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): HTTP Server}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/protocols/esp_http_server.html},
-  urldate = {2026-12-08},
-  langid  = {english}
-}
 
-% =====================================================================
-% Bibliografia rozdziału 2 – wszystkie wpisy cytowane w rozdzial2.tex
-% (kolejność pierwszego cytowania w tekście)
-% =====================================================================
 
 @book{marwedel_2021,
   author    = {Marwedel, Peter},
@@ -516,13 +152,6 @@ langid = {english}
   langid       = {english}
 }
 
-@online{espressif_idf_memtypes,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): Memory Types}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-guides/memory-types.html},
-  urldate = {2026-11-25},
-  langid  = {english}
-}
 
 @misc{lai_2018,
   author        = {Lai, Liangzhen and Suda, Naveen and Chandra, Vikas},
@@ -538,9 +167,9 @@ langid = {english}
 @online{espressif_espnn,
   author       = {{Espressif Systems}},
   title        = {{ESP-NN: Optimized NN (Neural Network) functions for Espressif chips}},
-  version      = {1.3.1},
-  url          = {https://components.espressif.com/components/espressif/esp-nn/versions/1.3.1/readme},
-  urldate      = {2026-11-12},
+  version      = {1.4.1},
+  url          = {https://components.espressif.com/components/espressif/esp-nn/versions/1.4.1/readme},
+  urldate      = {2026-12-13},
   note         = {Repozytorium: \url{https://github.com/espressif/esp-nn}},
   langid       = {english}
 }
@@ -551,7 +180,7 @@ langid = {english}
              OV7670 and OV7725 image sensors}},
   url     = {https://github.com/espressif/esp32-camera},
   urldate = {2026-11-25},
-  note    = {README, sekcja „General Information”},
+  note    = {README, sekcja „Important to Remember” (bufory klatek); plik driver/cam\_hal.c (znacznik czasu klatki)},
   langid  = {english}
 }
 
@@ -578,12 +207,16 @@ langid = {english}
   langid       = {english}
 }
 
-@online{espressif_idf_freertos,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): FreeRTOS (IDF)}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/system/freertos_idf.html},
-  urldate = {2026-11-25},
-  langid  = {english}
+% espressif_idf: rozdziały „Memory Types”, „FreeRTOS (IDF)”, „HTTP Server”,
+% „Over The Air Updates (OTA)” (App Rollback), „Partition Tables”,
+% „USB Serial/JTAG Controller Console”
+@online{espressif_idf,
+  author       = {{Espressif Systems}},
+  title        = {{ESP-IDF Programming Guide (v5.3.1), ESP32-S3}},
+  organization = {Espressif Systems},
+  url          = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/},
+  urldate      = {2026-12-13},
+  langid       = {english}
 }
 
 @article{zou_2023,
@@ -611,6 +244,8 @@ langid = {english}
   langid        = {english}
 }
 
+% sandler_2018: podrozdz. 3.3 (odwrócone residuum), 4 (współczynnik szerokości),
+% 6.2 i tab. 6 (SSD300, YOLOv2, MNetV2 + SSDLite: parametry i MAdd)
 @inproceedings{sandler_2018,
   author    = {Sandler, Mark and Howard, Andrew and Zhu, Menglong and Zhmoginov,
                Andrey and Chen, Liang-Chieh},
@@ -633,6 +268,7 @@ langid = {english}
   langid    = {english}
 }
 
+% redmon_2016: podrozdz. 2 (Unified Detection – siatka S x S, prostokąty i klasy)
 @inproceedings{redmon_2016,
   author    = {Redmon, Joseph and Divvala, Santosh and Girshick, Ross and Farhadi, Ali},
   title     = {You Only Look Once: Unified, Real-Time Object Detection},
@@ -644,6 +280,7 @@ langid = {english}
   langid    = {english}
 }
 
+% liu_2016: podrozdz. 2.1 (model SSD, domyślne prostokąty)
 @inproceedings{liu_2016,
   author    = {Liu, Wei and Anguelov, Dragomir and Erhan, Dumitru and Szegedy,
                Christian and Reed, Scott and Fu, Cheng-Yang and Berg, Alexander C.},
@@ -679,6 +316,8 @@ langid = {english}
   langid       = {english}
 }
 
+% edgeimpulse_fomo: sekcje „How does this work”, „Heat maps”, „Training on centroids”,
+% „Object weighting”, „MobileNet cut point”, wydajność (< 100 kB RAM, Cortex-M4F 80 MHz)
 @online{edgeimpulse_fomo,
   author       = {{Edge Impulse}},
   title        = {{FOMO}: Object detection for constrained devices},
@@ -688,6 +327,7 @@ langid = {english}
   langid       = {english}
 }
 
+% david_2021: streszczenie i podrozdz. 1 (ograniczenia TinyML, 100-1000x, kilobajty pamięci)
 @inproceedings{david_2021,
   author    = {David, Robert and Duke, Jared and Jain, Advait and Janapa Reddi, Vijay
                and Jeffries, Nat and Li, Jian and Kreeger, Nick and Nappier, Ian and
@@ -699,15 +339,18 @@ langid = {english}
   langid    = {english}
 }
 
+% edgeimpulse_fomo_tutorial: sekcja „Limitations of FOMO” (podobna wielkość
+% obiektów), ocena modelu miarą F1 i macierzą pomyłek
 @online{edgeimpulse_fomo_tutorial,
   author       = {{Edge Impulse}},
-  title        = {Detect objects with {FOMO}},
+  title        = {Object detection with centroids ({FOMO})},
   organization = {Edge Impulse Inc.},
-  url          = {https://docs.edgeimpulse.com/docs/tutorials/end-to-end-tutorials/computer-vision/object-detection/detect-objects-using-fomo},
-  urldate      = {2026-12-10},
+  url          = {https://docs.edgeimpulse.com/tutorials/end-to-end/object-detection-centroids},
+  urldate      = {2026-12-13},
   langid       = {english}
 }
 
+% jacob_2018: podrozdz. 2.1 (schemat kwantyzacji, wzór (1)), 2.4 (akumulator i bias int32)
 @inproceedings{jacob_2018,
   author    = {Jacob, Benoit and Kligys, Skirmantas and Chen, Bo and Zhu, Menglong
                and Tang, Matthew and Howard, Andrew and Adam, Hartwig and
@@ -722,7 +365,8 @@ langid = {english}
   langid    = {english}
 }
 
-@online{litert_quant_spec,
+% litert_quant: wagi symetrycznie per kanał, aktywacje asymetrycznie per tensor
+@online{litert_quant,
   author       = {{Google}},
   title        = {{LiteRT} 8-bit quantization specification},
   organization = {Google AI Edge},
@@ -731,6 +375,8 @@ langid = {english}
   langid       = {english}
 }
 
+% krishnamoorthi_2018: wstęp (4x mniejszy model, 2-3x szybciej), 2.6 (per-channel),
+% 3.1 (PTQ, dane kalibracyjne), 3.2 (QAT), streszczenie pkt 1 (strata < 2%)
 @misc{krishnamoorthi_2018,
   author        = {Krishnamoorthi, Raghuraman},
   title         = {Quantizing deep convolutional networks for efficient inference:
@@ -742,14 +388,6 @@ langid = {english}
   langid        = {english}
 }
 
-@online{litert_ptq,
-  author       = {{Google}},
-  title        = {Post-training quantization},
-  organization = {Google AI Edge},
-  url          = {https://developers.google.com/edge/litert/models/post_training_quantization},
-  urldate      = {2026-12-10},
-  langid       = {english}
-}
 
 @book{goodfellow_2016,
   author    = {Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron},
@@ -761,6 +399,8 @@ langid = {english}
   langid    = {english}
 }
 
+% hartley_2004: rozdz. 6.1 (kamera skończona, P = K[R|t]) (?),
+% 6.2.2 (rzut wsteczny punktu na półprostą) (?)
 @book{hartley_2004,
   author    = {Hartley, Richard and Zisserman, Andrew},
   title     = {Multiple View Geometry in Computer Vision},
@@ -772,15 +412,18 @@ langid = {english}
   langid    = {english}
 }
 
+% opencv_calib3d: sekcja „Detailed Description” (model otworkowy, macierz K,
+% model dystorsji, dystorsja beczkowa i poduszkowa)
 @online{opencv_calib3d,
   author       = {{OpenCV}},
-  title        = {Camera Calibration and {3D} Reconstruction (moduł calib3d)},
+  title        = {Camera Calibration and {3D} Reconstruction (calib3d)},
   organization = {OpenCV},
   url          = {https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html},
   urldate      = {2026-12-10},
   langid       = {english}
 }
 
+% brown_1966: dystorsja decentrująca (styczna) - cały artykuł
 @article{brown_1966,
   author  = {Brown, Duane C.},
   title   = {Decentering Distortion of Lenses},
@@ -805,6 +448,8 @@ langid = {english}
   langid  = {english}
 }
 
+% zhang_2000: podrozdz. 2.1 (model, macierz A, wzór (1)),
+% 3.1-3.2 (rozw. zamknięte, LM, wzór (10)), 3.3 (dystorsja k1, k2, wzory (11)-(12))
 @article{zhang_2000,
   author  = {Zhang, Zhengyou},
   title   = {A Flexible New Technique for Camera Calibration},
@@ -817,14 +462,6 @@ langid = {english}
   langid  = {english}
 }
 
-@online{opencv_calib_tutorial,
-  author       = {G{\'a}bor, Bern{\'a}t},
-  title        = {Camera calibration With {OpenCV}},
-  organization = {OpenCV},
-  url          = {https://docs.opencv.org/4.x/d4/d94/tutorial_camera_calibration.html},
-  urldate      = {2026-12-10},
-  langid       = {english}
-}
 
 @book{szeliski_2022,
   author    = {Szeliski, Richard},
@@ -976,14 +613,6 @@ url = {https://www.rfc-editor.org/rfc/rfc3550},
 langid = {english}
 }
 
-@online{espressif_idf_usb_serial_jtag,
-  author       = {{Espressif Systems}},
-  title        = {{ESP-IDF} Programming Guide: {USB Serial/JTAG} Controller Console ({ESP32-S3})},
-  organization = {Espressif Systems},
-  url          = {https://docs.espressif.com/projects/esp-idf/en/v5.2.4/esp32s3/api-guides/usb-serial-jtag-console.html},
-  urldate      = {2026-12-11},
-  langid       = {english}
-}
 
 @manual{omnivision_ov5640,
   author       = {{OmniVision Technologies}},
@@ -1003,27 +632,8 @@ langid = {english}
   langid       = {polish}
 }
 
-% =====================================================================
-% Wpisy do dopisania na końcu bibliografia.bib (rozdział 4, 2026-12-12).
-% espressif_idf_ota i espressif_idf_partitions są cytowane w 4.4,
-% a w repo ich brakuje.
-% =====================================================================
 
-@online{espressif_idf_ota,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): Over The Air Updates (OTA)}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-reference/system/ota.html},
-  urldate = {2026-12-11},
-  langid  = {english}
-}
 
-@online{espressif_idf_partitions,
-  author  = {{Espressif Systems}},
-  title   = {{ESP-IDF Programming Guide (v5.3.1): Partition Tables}},
-  url     = {https://docs.espressif.com/projects/esp-idf/en/v5.3.1/esp32s3/api-guides/partition-tables.html},
-  urldate = {2026-12-11},
-  langid  = {english}
-}
 
 % macenski_2022: przegląd ROS 2 – węzły, tematy, publish/subscribe, warstwa DDS
 @article{macenski_2022,
@@ -1041,11 +651,13 @@ langid = {english}
 
 % ros2_discovery_server: scentralizowane wykrywanie (klient–serwer) zamiast
 % domyślnego rozproszonego
-@online{ros2_discovery_server,
+% ros2_docs: „Release Jazzy Jalisco” (LTS, Ubuntu 24.04 jako platforma Tier 1)
+% i „Using Fast DDS Discovery Server as discovery protocol”
+@online{ros2_docs,
   author  = {{Open Robotics}},
-  title   = {{ROS 2 Documentation (Jazzy): Using Fast DDS Discovery Server as discovery protocol}},
-  url     = {https://docs.ros.org/en/jazzy/Tutorials/Advanced/Discovery-Server/Discovery-Server.html},
-  urldate = {2026-12-12},
+  title   = {{ROS 2 Documentation: Jazzy}},
+  url     = {https://docs.ros.org/en/jazzy/},
+  urldate = {2026-12-13},
   langid  = {english}
 }
 
@@ -1067,12 +679,6 @@ langid = {english}
   langid  = {english}
 }
 
-@misc{edgeimpulse_centroids,
-  author       = {{Edge Impulse}},
-  title        = {Object detection with centroids},
-  howpublished = {\url{https://docs.edgeimpulse.com/tutorials/end-to-end/object-detection-centroids}},
-  note         = {[dostęp: 13.12.2026]}
-}
 
 @techreport{rfc894,
 author = {Hornig, Charles},
@@ -1097,6 +703,7 @@ doi = {10.17487/RFC8085},
 url = {https://www.rfc-editor.org/rfc/rfc8085},
 langid = {english}
 }
+
 @misc{edgeimpulse_fomo_kod,
 author = {{Edge Impulse}},
 title = {Kod bloku uczenia FOMO w~trybie eksperckim (Keras),
@@ -1114,10 +721,16 @@ langid = {polish}
   langid  = {polish}
 }
 
-@online{ros2_jazzy,
-  author  = {{Open Robotics}},
-  title   = {{ROS 2 Documentation: Jazzy Jalisco (jazzy)}},
-  url     = {https://docs.ros.org/en/jazzy/Releases/Release-Jazzy-Jalisco.html},
-  urldate = {2026-12-13},
-  langid  = {english}
+
+% rfc9114: podrozdz. 1 (head-of-line blocking w TCP przy utracie pakietu)
+@techreport{rfc9114,
+author = {Bishop, Mike},
+title = {{HTTP/3}},
+type = {RFC},
+number = {9114},
+institution = {Internet Engineering Task Force},
+year = {2022},
+doi = {10.17487/RFC9114},
+url = {https://www.rfc-editor.org/rfc/rfc9114},
+langid = {english}
 }

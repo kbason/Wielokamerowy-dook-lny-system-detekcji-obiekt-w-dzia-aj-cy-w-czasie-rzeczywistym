@@ -17,11 +17,11 @@ System wykrywa obiekty jednej klasy: biały, walcowy pojemnik
 z~jasnoniebieską etykietą, o~średnicy 100~mm i~wysokości 150~mm,
 oznaczony w~modelu jako \texttt{container}. Wykrywanie innych obiektów
 wymaga tylko nowego zbioru danych i~ponownego treningu
-(\ref{sec:cel-zakres})..
+(\ref{sec:cel-zakres}).
 
 Zdjęcia wykonywano osobnym programem dla węzła ESP32-S3. Węzeł
 uruchamia serwer HTTP (ang.~\textit{Hypertext Transfer Protocol})
-\cite{espressif_idf_httpd}, a~w~przeglądarce, pod adresem IP węzła,
+\cite{espressif_idf}, a~w~przeglądarce, pod adresem IP węzła,
 wyświetla się podgląd z~kamery, pole etykiety i~przycisk wykonania
 zdjęcia [TODO: rys. zrzut ekranu aplikacji]. Zdjęcia zapisywano
 w~rozdzielczości $320 \times 240$ pikseli, przy tych samych ustawieniach
@@ -39,7 +39,7 @@ widzi na węźle [TODO: rys. zdjęcie przed i~po LUT]. Odbicia lustrzanego
 obrazu kamer nie korygowano -- uwzględniono je dopiero przy wyznaczaniu
 kierunku (\ref{sec:kalibracja-zewn-fuzja}). Na zdjęciach z~pojemnikiem
 zaznaczono w~Edge Impulse prostokąty obejmujące obiekt, a~zdjęcia tła
-pozostawiono bez etykiet jako przykłady negatywne \cite{edgeimpulse_fomo}.
+pozostawiono bez etykiet jako przykłady negatywne.
 Zbiór podzielono automatycznie w~proporcji 80/20 na zbiór uczący
 i~testowy.
 
@@ -48,9 +48,10 @@ i~testowy.
 Model wytrenowano w~środowisku Edge Impulse Studio 1.98.5, które
 obejmuje etykietowanie danych, trening i~eksport modelu jako biblioteki
 C++ \cite{hymel_2023}. Ustawienia zestawiono w~tab.~\ref{tab:trening}.
-Tryb skalowania \textit{Squash} ściska obraz do kwadratu bez przycinania,
-tak samo jak tablica LUT, a~skalę szarości zaleca dokumentacja FOMO
-\cite{edgeimpulse_fomo}. Pierwsza próba treningu z~optymalizatorem VeLO
+Obrazy trafiają do Edge Impulse już po tablicy LUT, czyli w~rozmiarze
+$96 \times 96$, więc tryb skalowania \textit{Squash} jedynie zapewnia,
+że nie są one przycinane. Skalę szarości wybrano zgodnie z~instrukcją
+tworzenia modelu FOMO \cite{edgeimpulse_fomo}. Pierwsza próba treningu z~optymalizatorem VeLO
 \cite{metz_2022} przerwała się z~powodu braku pamięci procesora
 graficznego, dlatego użyto optymalizatora Adam \cite{kingma_2015}. Model
 skwantyzowano do int8 (\ref{sec:detekcja-mcu}) i~wyeksportowano bez
@@ -72,7 +73,7 @@ programu (\ref{subsec:wezel-inferencja}).
     Model                       & FOMO, MobileNetV2 \cite{sandler_2018}, mnożnik 0,35 \\
     Cykle / współczynnik uczenia & 120 / 0,001 \\
     Optymalizator               & Adam \\
-    Augmentacja                 & Włączona \\
+    Augmentacja                 & włączona \\
     Kwantyzacja / próg pewności & int8 / 0,5 \\
     Eksport                     & biblioteka C++ (TFLite Micro, bez EON) \\
     \bottomrule
@@ -102,7 +103,7 @@ wynikiem; jeśli nie -- przenieść do \ref{sec:ograniczenia}.]
 Każdą kamerę skalibrowano osobno metodą Zhanga
 (\ref{subsec:kalibracja-zhang}) w~rozdzielczości pracy $320 \times 240$,
 ponieważ macierz kamery zależy od rozdzielczości
-\cite{opencv_calib_tutorial}. Ostrości obiektywu po kalibracji nie
+\cite{opencv_calib3d}. Ostrości obiektywu po kalibracji nie
 zmieniano. Użyto własnego programu w~języku Python~3.13 z~bibliotekami OpenCV~5.0
 i~NumPy~2.5 oraz szachownicy z~$9 \times 7$ narożnikami wewnętrznymi,
 fotografowanej od 30 do 32 razy na kamerę. Narożniki wykrywano funkcją
@@ -218,7 +219,7 @@ w~oprogramowaniu węzła, który wybiera swoją po adresie MAC
 \subsection{Środowisko i~pętla główna}
 
 Oprogramowanie węzła napisano w~C++ w~środowisku ESP-IDF 5.3.1 opartym
-na FreeRTOS \cite{espressif_idf_freertos}. Pierwsze wersje powstały
+na FreeRTOS \cite{espressif_idf}. Pierwsze wersje powstały
 w~Arduino IDE. Przeniesiono je do ESP-IDF, który daje pełną kontrolę
 nad konfiguracją układu i~dostęp do biblioteki ESP-NN
 \cite{espressif_espnn}. Projekt obejmuje sterownik kamery
@@ -242,6 +243,8 @@ Tick systemu FreeRTOS & 1000~Hz & rozdzielczość opóźnień 1~ms \\
 Kontrola integralności sterty & wyłączona & koszt ok.~400~ms na klatkę \\
 Optymalizacja kompilatora & \texttt{-O2}, \texttt{main.cpp}: \texttt{-O0}
 & błąd kompilatora (\ref{subsec:wezel-problemy}) \\
+% TODO: XCLK – w repo esp32cam_fomo (commit 25688aa, main.cpp) CAM_XCLK_HZ =
+% 24 MHz; sprawdzić wgrany firmware i ujednolicić z 3.2 i 5.4.
 Kamera & QVGA, odcienie szarości, XCLK 20~MHz & \ref{sec:wezel} \\
 Bufory klatek & 2, tryb \texttt{GRAB\_LATEST} & zawsze najnowsza klatka \\
 Tablica partycji & 2 partycje OTA po 3~MB & \ref{subsec:wezel-siec} \\
@@ -275,7 +278,8 @@ ESP-NN dla ESP32-S3 \cite{espressif_espnn}. Wariant skompilowany przez
 EON (ang.~\textit{Edge Optimized Neural}) przerywał działanie przy
 pierwszym wnioskowaniu, ponieważ przydzielona mu arena była za mała dla
 jąder ESP-NN. Eksport podaje arenę 185\,036~B, a~na ESP32-S3 model
-potrzebuje 270\,436~B, dlatego arenę powiększono o~stały zapas. Arena
+potrzebuje 270\,436~B, dlatego arenę powiększono o~stały zapas 128~kB.
+Arena
 nie mieści się w~pamięci wewnętrznej (przed startem Wi-Fi największy
 wolny blok ma ok.~172~kB), więc umieszczono ją w~PSRAM.
 
@@ -291,12 +295,16 @@ zmianę trzeba powtarzać po każdym nowym eksporcie.
 Węzeł łączy się z~siecią Wi-Fi 2,4~GHz (\ref{sec:komputer-siec}). Tablica
 w~oprogramowaniu przypisuje na podstawie adresu MAC płytki nazwę węzła
 (cam0--cam5), statyczny adres IP (192.168.1.200--205) i~tablicę LUT
-kamery, więc na wszystkie węzły wgrywa się ten sam program
-[TODO: ponowne łączenie po utracie sieci]. Oprogramowanie aktualizuje się
+kamery, więc na wszystkie węzły wgrywa się ten sam program. Płytka
+spoza tablicy otrzymuje adres z~serwera DHCP i~identyfikator kamery 255.
+Po utracie połączenia z~siecią węzeł od razu ponawia próbę połączenia,
+bez ograniczenia liczby prób. Oprogramowanie aktualizuje się
 bezprzewodowo (OTA, ang.~\textit{over the air}): nowa wersja trafia do
-nieużywanej z~dwóch partycji aplikacji po 3~MB, a~jeśli nie potwierdzi
-poprawnego działania, przy następnym uruchomieniu wraca poprzednia
-\cite{espressif_idf_ota} [TODO: warunek potwierdzenia].
+nieużywanej z~dwóch partycji aplikacji po 3~MB i~jest uruchamiana
+na próbę. Ma 60~s na wykonanie pierwszego udanego wnioskowania. Jeśli
+to się uda, oznacza się jako poprawna; w~przeciwnym razie oznacza się
+jako błędna, a~węzeł uruchamia się ponownie z~poprzednią wersją
+\cite{espressif_idf}.
 
 \subsection{Napotkane problemy}
 \label{subsec:wezel-problemy}
@@ -310,7 +318,7 @@ poprawnego działania, przy następnym uruchomieniu wraca poprzednia
         w~tym 8~MB PSRAM, zajmowała ok.~400~ms na klatkę i~została
         wyłączona.
   \item \textbf{Rozmiar partycji.} Domyślna partycja 1~MB
-        \cite{espressif_idf_partitions} była zapełniona w~99,9\,\%,
+        \cite{espressif_idf} była zapełniona w~99,9\,\%,
         dlatego zastosowano dwie partycje OTA po 3~MB.
 \end{itemize}
 
@@ -344,8 +352,8 @@ każdy utracony pakiet widać jako lukę w~numeracji.
 \midrule
 \multicolumn{3}{l}{\textit{Nagłówek}} \\
 znacznik, wersja protokołu & 4 + 1~B & \texttt{FOMO}, 1 \\
-kamera, liczba detekcji $n$, flagi & 3 $\times$ 1~B & 0--5, 0--32,
-  [TODO: znaczenie flag] \\
+kamera, liczba detekcji $n$, flagi & 3 $\times$ 1~B & 0--5 (255 dla
+  płytki spoza tablicy), 0--32, zarezerwowane (zawsze 0) \\
 numer sekwencyjny & 4~B & rośnie o~1 z~każdą klatką \\
 czas zdjęcia & 8~B & $\mu$s od uruchomienia węzła \\
 czas przetwarzania & 2~B & ms \\
@@ -359,8 +367,9 @@ pewność & 4~B & liczba zmiennoprzecinkowa 0--1 \\
 \end{tabularx}
 \end{table}
 
-Znacznik czasu pochodzi ze sterownika kamery i~wskazuje chwilę
-wykonania zdjęcia \cite{espressif_esp32camera}, a~nie pobrania klatki
+Znacznik czasu nadaje sterownik kamery na początku odbioru klatki
+z~sensora \cite{espressif_esp32camera}, więc wskazuje w~przybliżeniu
+chwilę wykonania zdjęcia, a~nie pobrania klatki
 z~bufora, które jest spóźnione o~wiek klatki (\ref{sec:wydajnosc}).
 Zegary węzłów nie są synchronizowane -- przesunięcie każdego z~nich
 szacuje komputer (\ref{sec:kalibracja-zewn-fuzja}).
@@ -383,8 +392,8 @@ Układ robota ma początek w~środku nakładki, oś $x$ do przodu i~oś $y$
 w~lewo, zgodnie z~konwencją ROS \cite{rep103}. Azymut $\theta$ mierzono
 przeciwnie do ruchu wskazówek zegara w~przedziale
 $(-180^\circ, 180^\circ]$. Każdą kamerę opisano kątem osi optycznej
-$\psi_k$ i~odległością obiektywu od środka robota $r = 110$~mm
-(\ref{sec:rozmieszczenie}). Kąty przyjęto z~projektu obudowy: cam0
+$\psi_k$ i~odległością środka rzutowania od środka robota
+$r = 110$~mm (\ref{sec:rozmieszczenie}). Kąty przyjęto z~projektu obudowy: cam0
 patrzy do przodu ($\psi_0 = 0^\circ$), a~kolejne kamery co $60^\circ$
 w~lewo [TODO: sprawdzenie kątów na zmontowanym robocie]. Kierunek
 detekcji wynika ze wzorów~\eqref{eq:kierunek}
@@ -456,13 +465,23 @@ dla każdej grupy: azymut = średnia kątowa ważona pewnością,
 \end{lstlisting}
 
 Z~każdej kamery brano tylko ostatni pakiet, o~ile był młodszy niż okno
-$T_w = 0{,}5$~s. Węzeł fuzji może kompensować obrót robota
+$T_w = 0{,}5$~s. Okno obejmuje opóźnienie od zdjęcia do odbioru na
+komputerze, wynoszące ok.~0,17--0,28~s, oraz okres klatki (ok.~0,125~s),
+z~zapasem. Starszy pakiet oznacza, że kamera przestała nadawać, więc jej
+detekcje są pomijane. Pakiet, który dotarł po pakiecie nowszym z~tej samej
+kamery, jest odrzucany. Węzeł fuzji może kompensować obrót robota
 wzorem~\eqref{eq:kompensacja-obrotu}, pobierając prędkość kątową
 $\omega$ z~tematu odometrii, jednak odometrii nie podłączono, więc we
 wszystkich testach $\omega = 0$. Detekcje łączono metodą
-najbliższego sąsiada z~bramkowaniem (\ref{subsec:asocjacja}), a~azymut
+najbliższego sąsiada z~bramkowaniem (\ref{subsec:asocjacja}), przy czym
+różnicę azymutów liczono względem średniego azymutu grupy. Azymut
 obiektu liczono jako średnią kątową
-(wzór~\eqref{eq:srednia-katowa}) z~wagami równymi pewności. Dwie
+(wzór~\eqref{eq:srednia-katowa}) z~wagami równymi pewności. Węzeł ma też
+drugi tryb łączenia, w~którym azymut obiektu jest azymutem z~tej kamery,
+w~której obiekt leży najbliżej środka kadru, czyli $|\alpha|$ jest
+najmniejsze. Wykorzystuje on to, że przy krawędzi kadru paralaksa jest
+największa (\ref{subsec:uklad-odniesienia}). Tryb wybiera się
+parametrem węzła, a~domyślnie stosowana jest średnia. Dwie
 detekcje z~jednej kamery zawsze dają dwa obiekty. Próg pewności
 $p_{\min}$ jest równy progowi modelu (0,5).
 
@@ -470,7 +489,7 @@ Próg asocjacji $\gamma$ wynika z~geometrii. Obiekt widziany przez
 sąsiednie kamery leży w~polu widzenia obu, więc różnica wyznaczonych
 azymutów spełnia
 \begin{equation}
-  0 < \theta_k - \theta_{k+1} \le \mathrm{HFOV} - \frac{360^\circ}{N}
+  0 \le \theta_k - \theta_{k+1} \le \mathrm{HFOV} - \frac{360^\circ}{N}
   \approx 16^\circ,
   \label{eq:roznica-azymutow}
 \end{equation}
@@ -480,14 +499,14 @@ pokazano na rys.~\ref{fig:fuzja-nakladanie}.
 
 \begin{figure}[htbp]
   \centering
-  % TODO: zrzut z RViz (TopDownOrtho, /fomo/markers) -> imgs/fuzja_nakladanie.png
-  % \includegraphics[width=0.6\textwidth]{imgs/fuzja_nakladanie.png}
+  % TODO: wykres z nagrania tematów /fomo/detections i /fomo/objects
+  % (np. matplotlib, widok z góry) -> imgs/fuzja_nakladanie.pdf
+  % \includegraphics[width=0.6\textwidth]{imgs/fuzja_nakladanie.pdf}
   \fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering
-    [TODO: rysunek -- zrzut z~RViz, obiekt w~obszarze nakładania]}}
+    [TODO: rysunek -- wykres z~nagrania, obiekt w~obszarze nakładania]}}
   \caption{Obiekt w~obszarze nakładania pól widzenia kamer cam0 i~cam1
-    (widok z~góry). Pomarańczowe promienie to kierunki wyznaczone przez
-    każdą kamerę, zielona strzałka -- jeden obiekt po fuzji
-    (opracowanie własne)}
+    (widok z~góry): kierunki wyznaczone przez każdą z~kamer i~jeden
+    obiekt po fuzji (opracowanie własne)}
   \label{fig:fuzja-nakladanie}
 \end{figure}
 
@@ -515,7 +534,7 @@ z~domyślnego trybu NAT na tryb lustrzany \cite{microsoft_wsl_networking},
 a~kontener uruchomiono w~trybie sieci gospodarza. W~tej konfiguracji
 nie działało automatyczne wykrywanie węzłów ROS~2 przez multicast,
 dlatego zastosowano serwer wykrywania Fast DDS na porcie 11811
-\cite{ros2_discovery_server}.
+\cite{ros2_docs}.
 
 \begin{figure}[!htb]
   \centering
@@ -542,7 +561,8 @@ zapisano w~pliku YAML. Węzeł publikuje trzy tematy:
         -- obiekty po fuzji z~klasą, azymutem, pewnością, czasem zdjęcia
         i~listą kamer, z~częstotliwością 10~Hz,
   \item \texttt{/fomo/markers} (\texttt{visualization\_msgs/MarkerArray})
-        -- elementy wizualizacji w~programie RViz.
+        -- elementy wizualizacji, które można wyświetlić w~programie
+        RViz; nie są potrzebne do działania systemu.
 \end{itemize}
 Azymuty podawane są w~radianach w~układzie \texttt{base\_link}
 (\ref{sec:kalibracja-zewn-fuzja}).
@@ -553,6 +573,4 @@ Znacznik czasu komunikatu z~detekcjami to czas wykonania zdjęcia
 przeliczony wzorem~\eqref{eq:przesuniecie-zegara}, a~nie chwila
 publikacji. Komunikat z~obiektami ma znacznik chwili $t_{\mathrm{ref}}$,
 a~każdy obiekt dodatkowo średni czas zdjęć i~listę kamer, które go
-wykryły. Wizualizacja w~RViz pokazuje kamery, ich pola widzenia,
-kierunki z~każdej kamery i~obiekty po fuzji (rys.~\ref{fig:fuzja-nakladanie}).
-Nie jest potrzebna do działania systemu.
+wykryły.

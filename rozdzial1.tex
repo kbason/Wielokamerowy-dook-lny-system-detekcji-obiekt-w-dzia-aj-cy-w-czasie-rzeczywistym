@@ -4,10 +4,10 @@
 \chapter{Wprowadzenie}
 \label{ch:wprowadzenie}
 W~rozdziale przedstawiono motywację podjęcia tematu oraz problem, który
-rozwiązuje projektowany system (podrozdz.~\ref{sec:motywacja}).
+rozwiązuje projektowany system (\ref{sec:motywacja}).
 Następnie określono cel, zakres i~założenia pracy
-(podrozdz.~\ref{sec:cel-zakres}), a~na końcu opisano układ dalszej
-części pracy (podrozdz.~\ref{sec:uklad-pracy}).
+(\ref{sec:cel-zakres}), a~na końcu opisano układ dalszej
+części pracy (\ref{sec:uklad-pracy}).
 % ---------------------------------------------------------------------
 \section{Motywacja i~kontekst pracy}
 \label{sec:motywacja}
@@ -50,7 +50,7 @@ obiektach z~poszczególnych modułów. Rozważano wykorzystanie istniejącej
 lub zaprojektowanie własnej płytki z~mikrokontrolerem pośredniczącym
 w~komunikacji. Ostatecznie węzły kamerowe przesyłają wyniki
 bezpośrednio do komputera nadrzędnego przez sieć Wi-Fi, co uzasadniono
-w~podrozdz.~\ref{sec:wymagania}.
+w~podrozdziale~\ref{sec:wymagania}.
 
 Na realizację celu złożyły się następujące zadania:
 \begin{itemize}[nosep]
@@ -78,12 +78,13 @@ detekcji do sterowania nim.
   \item System wyznacza azymut obiektu w~układzie robota, bez jego
         odległości. 
   \item Sześć węzłów kamerowych rozmieszczono wokół robota co
-        $60^\circ$ (podrozdz.~\ref{sec:rozmieszczenie}).
-  \item Model rozpoznaje jedną klasę obiektów (butelka) oraz tło.
+        $60^\circ$ (\ref{sec:rozmieszczenie}).
+  \item Model rozpoznaje jedną klasę obiektów (pojemnik, klasa
+        \texttt{container}) oraz tło.
         Zasada działania systemu nie zależy od klasy, a~wykrywanie
         innych obiektów wymaga jedynie wytrenowania nowego modelu.
   \item Każda kamera ma dostarczać wyniki z~częstotliwością
-        5--10~klatek na sekundę (podrozdz.~\ref{sec:wymagania}).
+        5--10~klatek na sekundę (\ref{sec:wymagania}).
   \item Węzły komunikują się z~komputerem nadrzędnym przez sieć Wi-Fi
         2,4~GHz w~jednej sieci lokalnej, z~wykorzystaniem protokołu UDP.
   \item Na węzłach wykonywana jest wyłącznie detekcja. Fuzja wyników
@@ -95,8 +96,9 @@ detekcji do sterowania nim.
 Model przetwarza obraz o~rozdzielczości $96 \times 96$ pikseli, dlatego
 odległe obiekty zajmują na nim tylko kilka pikseli i~przestają być
 wykrywane. Skuteczność detekcji zależy też od warunków oświetleniowych,
-w~jakich zebrano zbiór uczący. Zmierzony zasięg detekcji i~wpływ
-oświetlenia opisano w~podrozdz.~\ref{sec:jakosc-detekcji}.
+w~jakich zebrano zbiór uczący. Zmierzony zasięg detekcji opisano
+w~podrozdziale~\ref{sec:jakosc-detekcji}, a~obserwowane ograniczenia,
+w~tym wpływ oświetlenia, w~podrozdziale~\ref{sec:ograniczenia}.
 
 
 % ---------------------------------------------------------------------
