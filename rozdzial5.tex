@@ -25,7 +25,7 @@ ograniczenia systemu na tle innych rozwiązań.
 
 \textit{Plan podrozdziału (do uzupełnienia po testach):}
 \begin{itemize}[nosep]
-  \item stanowisko: robot z~obudową w~środku, znaczniki 24~kierunków co $15^\circ$ na okręgach o~promieniu 1~m i~2~m,
+  \item stanowisko: robot z~obudową w~środku, znaczniki 24~kierunków co $15^\circ$ na okręgach o~promieniu 1~m i~2~m (2~m jest poza zakresem odległości w~zbiorze danych, 0,5--1,5~m -- test zasięgu),
   \item wersje: firmware węzłów, model (MobileNetV2 0,35, eksport nr~7), parametry fuzji ($\gamma = 20^\circ$, $T_w = 0{,}5$~s),
   \item rejestracja: dla każdego ustawienia nagranie tematów \texttt{/fomo/detections} i~\texttt{/fomo/objects} (ok.~5~s),
   \item wydajność węzła: statystyki z~oprogramowania węzła (średnia i~maksimum z~bloków po 50 klatek, pierwszy blok pomijany),
@@ -65,12 +65,12 @@ ograniczenia systemu na tle innych rozwiązań.
 %   \ref{sec:kalibracja-wewn}).
 % - Błąd azymutu: zmierzony vs rzeczywisty, dla wielu kierunków wokół
 %   robota.
-% - Metoda A vs B2 na tym samym zestawie – zwłaszcza przy krawędziach
+% - Wariant A vs B (korekcja centroidu vs obrazu) na tym samym zestawie – zwłaszcza przy krawędziach
 %   kadru.
 % - Skuteczność fuzji: obiekt w obszarze nakładania daje jeden wynik,
 %   nie dwa.
 % - Rys.: błąd azymutu w funkcji kierunku.
-% - Tab.: A vs B2.
+% - Tab.: wariant A vs B.
 % Stan: ⏳
 
 \textit{Plan podrozdziału (do uzupełnienia po testach):}
@@ -114,8 +114,8 @@ ograniczenia systemu na tle innych rozwiązań.
 
 \textit{Plan podrozdziału (do uzupełnienia po testach):}
 \begin{itemize}[nosep]
-  \item przebieg optymalizacji węzła: 1,8 $\rightarrow$ 8,91~klatki/s, opóźnienie 668 $\rightarrow$ 171~ms (poprzedni moduł kamery, model 0,1),
-  \item wydajność z~kamerą OV5640 i~modelem 0,35: XCLK 20~MHz (7,89~klatki/s, wiek klatki 129~ms) i~24~MHz,
+  \item przebieg optymalizacji węzła: 1,8 $\rightarrow$ 8,91~klatki na sekundę, opóźnienie 668 $\rightarrow$ 171~ms (poprzedni moduł kamery, model 0,1),
+  \item wydajność z~kamerą OV5640 i~modelem 0,35: XCLK 20~MHz (7,89~klatki na sekundę, wiek klatki 129~ms) i~24~MHz,
   \item sześć węzłów jednocześnie przez 10--15~min: liczba klatek na sekundę, utrata pakietów, rozrzut odstępów między pakietami,
   \item opóźnienie po stronie komputera oraz od zdarzenia do komunikatu ROS~2 (nagranie w~zwolnionym tempie) i~jego znaczenie dla robota (błąd kierunku przy obrocie).
 \end{itemize}

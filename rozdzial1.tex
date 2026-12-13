@@ -25,10 +25,10 @@ odbierał i~analizował kilka strumieni wideo.
 
 Alternatywą jest przetwarzanie obrazu bezpośrednio przy kamerze. Każda
 kamera samodzielnie wykrywa obiekty i~przekazuje dalej tylko wynik,
-a~nie cały obraz. Do takiego zadania nadają się tanie mikrokontrolery
-z~kamerą i~łącznością bezprzewodową, a~rozwój uproszczonych sieci
-neuronowych pozwala uruchamiać na nich detekcję obiektów w~czasie
-rzeczywistym. Zastosowanie kilku takich kamer rozmieszczonych wokół
+a~nie cały obraz \cite{rinner_2008}. Do takiego zadania nadają się tanie
+mikrokontrolery z~kamerą i~łącznością bezprzewodową, a~rozwój
+uproszczonych sieci neuronowych pozwala uruchamiać na nich detekcję
+obiektów w~czasie rzeczywistym \cite{david_2021,edgeimpulse_fomo}. Zastosowanie kilku takich kamer rozmieszczonych wokół
 robota pozwala zbudować dookólny system detekcji, w~którym komputer
 robota jedynie łączy wyniki z~poszczególnych kamer.
 
@@ -43,9 +43,9 @@ algorytmu fuzji danych o~położeniu obiektów zwracanych przez
 poszczególne kamery. Wyniki działania systemu miały być dostępne jako
 komunikaty środowiska ROS~2.
 
-Rozważano płytkę z~mikrokontrolerem pośredniczącym w~komunikacji, ale
-ostatecznie węzły przesyłają wyniki bezpośrednio do komputera przez
-sieć Wi-Fi (\ref{sec:wymagania}).
+Rozważano płytkę z~mikrokontrolerem pośredniczącym w~komunikacji między
+kamerami a~komputerem, ale ostatecznie węzły przesyłają wyniki
+bezpośrednio do komputera przez sieć Wi-Fi (\ref{sec:wymagania}).
 
 Na realizację celu złożyły się następujące zadania:
 \begin{itemize}[nosep]
@@ -91,13 +91,10 @@ zależy od oświetlenia, w~jakim zebrano zbiór uczący
 \section{Układ pracy}
 \label{sec:uklad-pracy}
 
-Rozdział~\ref{ch:teoria} zawiera podstawy teoretyczne: budowę układów
-SoC, detekcję obiektów metodą FOMO, model i~kalibrację kamery, fuzję
-danych oraz protokoły transportowe. W~rozdziale~\ref{ch:projekt}
-przedstawiono projekt systemu, a~w~rozdziale~\ref{ch:implementacja} jego
-implementację: trening modelu, kalibrację i~korekcję dystorsji,
-oprogramowanie węzła, komunikację, fuzję detekcji oraz integrację
-z~ROS~2. Rozdział~\ref{ch:testy} zawiera metodykę i~wyniki testów oraz
+Rozdział~\ref{ch:teoria} zawiera podstawy teoretyczne,
+rozdział~\ref{ch:projekt} -- projekt systemu,
+a~rozdział~\ref{ch:implementacja} -- jego implementację, od treningu
+modelu po integrację z~ROS~2. Rozdział~\ref{ch:testy} zawiera metodykę i~wyniki testów oraz
 ograniczenia systemu, a~rozdział~\ref{ch:podsumowanie} -- wnioski
 i~kierunki dalszego rozwoju.
 

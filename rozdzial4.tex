@@ -24,7 +24,7 @@ uruchamia serwer HTTP (ang.~\textit{Hypertext Transfer Protocol})
 \cite{espressif_idf}, a~w~przeglądarce, pod adresem IP węzła,
 wyświetla się podgląd z~kamery, pole etykiety i~przycisk wykonania
 zdjęcia [TODO: rys. zrzut ekranu aplikacji]. Zdjęcia zapisywano
-w~rozdzielczości $320 \times 240$ pikseli, przy tych samych ustawieniach
+w~formacie JPEG w~rozdzielczości $320 \times 240$ pikseli, przy tych samych ustawieniach
 sensora co podczas kalibracji (\ref{sec:kalibracja-wewn}), aby można je
 było ponownie przetworzyć po zmianie tablicy LUT.
 
@@ -43,7 +43,9 @@ pozostawiono bez etykiet jako przykłady negatywne.
 Zbiór podzielono automatycznie w~proporcji 80/20 na zbiór uczący
 i~testowy. Nie zawiera on zdjęć z~jasnych pomieszczeń, a~modelu nie
 douczano po wgraniu na węzły. Wpływ tego na działanie systemu opisano
-w~podrozdziale~\ref{sec:ograniczenia}.
+w~podrozdziale~\ref{sec:ograniczenia}. Ponieważ zbiór pochodzi z~jednej
+kamery, skuteczność detekcji podano osobno dla każdej kamery
+(\ref{sec:jakosc-detekcji}).
 
 \subsection{Trening modelu}
 
@@ -52,11 +54,11 @@ obejmuje etykietowanie danych, trening i~eksport modelu jako biblioteki
 C++ \cite{hymel_2023}. Ustawienia zestawiono w~tab.~\ref{tab:trening}.
 Obrazy trafiają do Edge Impulse już po tablicy LUT, czyli w~rozmiarze
 $96 \times 96$, więc tryb skalowania \textit{Squash} jedynie zapewnia,
-że nie są one przycinane. Skalę szarości wybrano zgodnie z~instrukcją
+że nie są one przycinane. Odcienie szarości wybrano zgodnie z~instrukcją
 tworzenia modelu FOMO \cite{edgeimpulse_fomo}. Do treningu użyto
 optymalizatora Adam \cite{kingma_2015}. Model
 skwantyzowano do int8 (\ref{sec:detekcja-mcu}) i~wyeksportowano bez
-kompilatora EON, ponieważ w~tej postaci na ESP32-S3 przerywał działanie
+kompilatora EON (ang.~\textit{Edge Optimized Neural}), ponieważ w~tej postaci na ESP32-S3 przerywał działanie
 programu (\ref{subsec:wezel-inferencja}).
 
 \begin{table}[htbp]
@@ -72,7 +74,7 @@ programu (\ref{subsec:wezel-inferencja}).
     Podział uczący / testowy    & 80\,\% / 20\,\% (automatyczny) \\
     Wejście modelu              & $96 \times 96 \times 1$ (odcienie szarości), \textit{Squash} \\
     Model                       & FOMO, MobileNetV2 \cite{sandler_2018}, mnożnik 0,35 \\
-    Cykle / współczynnik uczenia & 120 / 0,001 \\
+    Epoki / współczynnik uczenia & 120 / 0,001 \\
     Optymalizator               & Adam \\
     Augmentacja                 & włączona \\
     Kwantyzacja / próg pewności & int8 / 0,5 \\
@@ -100,8 +102,10 @@ powiększonym, a~po kalibracji podawał błąd reprojekcji każdego zdjęcia,
 co pozwalało odrzucić zdjęcia odstające.
 
 Przy swobodnej ogniskowej wynik był nieoznaczony: $f_x$ wahało się od
-ok.~880 do ok.~1420 pikseli. Ogniskowa i~odległość wzorca kompensują
-się wtedy wzajemnie, gdy szachownica zajmuje mały fragment kadru.
+ok.~880 do ok.~1420 pikseli, co bez uwzględnienia dystorsji odpowiada
+poziomemu kątowi widzenia ok.~$13$--$21^\circ$, sprzecznemu ze
+zmierzonym. Ogniskowa i~odległość wzorca kompensują się wtedy
+wzajemnie, gdy szachownica zajmuje mały fragment kadru.
 Dlatego ogniskową $f_x = f_y$ ustalono tak, aby poziomy kąt widzenia
 wynikający z~modelu, z~uwzględnieniem dystorsji, był równy zmierzonemu
 $76^\circ$ (\ref{sec:wezel}), a~kalibracja wyznaczała tylko punkt główny
@@ -138,8 +142,8 @@ cam5 & 254,9 & 154,5 & 115,6 & $-0{,}413$ & 0,150 & 31 & 0,345 \\
 \label{sec:lut}
 
 Rozważono dwa warianty: sieć pracująca na obrazie zniekształconym
-i~korekcja samego centroidu na komputerze (metoda A) albo prostowanie
-obrazu na węźle przed siecią (metoda B2). Wybrano metodę B2, ponieważ
+i~korekcja samego centroidu na komputerze (wariant A) albo prostowanie
+obrazu na węźle przed siecią (wariant B). Wybrano wariant B, ponieważ
 model widzi wtedy obiekty przy krawędziach kadru bez zniekształceń,
 a~obraz z~różnych kamer jest spójny. Korekcję połączono ze skalowaniem,
 które i~tak trzeba wykonać, więc jej koszt jest mały.
@@ -250,9 +254,9 @@ Tick systemu FreeRTOS & 1000~Hz & rozdzielczość opóźnień 1~ms \\
 Kontrola integralności sterty & wyłączona & koszt ok.~400~ms na klatkę \\
 Optymalizacja kompilatora & \texttt{-O2}, \texttt{main.cpp}: \texttt{-O0}
 & błąd kompilatora (\ref{subsec:wezel-problemy}) \\
-Kamera & QVGA, odcienie szarości, XCLK 24~MHz & \ref{sec:wezel} \\
+Kamera & QVGA, odcienie szarości, XCLK 24~MHz & rozdzielczość kalibracji i~tablic LUT (\ref{sec:wezel}) \\
 Bufory klatek & 2, tryb \texttt{GRAB\_LATEST} & zawsze najnowsza klatka \\
-Tablica partycji & 2 partycje OTA po 3~MB & \ref{subsec:wezel-siec} \\
+Tablica partycji & 2 partycje OTA po 3~MB & aktualizacja bezprzewodowa (\ref{subsec:wezel-siec}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -278,7 +282,7 @@ co najmniej 0,5 -- do pakietu UDP (\ref{sec:udp}).
 
 Model wykonuje TensorFlow Lite Micro (\ref{subsec:tinyml}) z~jądrami
 ESP-NN dla ESP32-S3 \cite{espressif_espnn}. Wariant skompilowany przez
-EON (ang.~\textit{Edge Optimized Neural}) przerywał działanie przy
+EON przerywał działanie przy
 pierwszym wnioskowaniu, ponieważ przydzielona mu arena była za mała dla
 jąder ESP-NN. Eksport podaje arenę 185\,036~B, a~na ESP32-S3 model
 potrzebuje 270\,436~B, dlatego arenę powiększono o~stały zapas 128~kB.
@@ -305,8 +309,8 @@ bez ograniczenia liczby prób. Oprogramowanie aktualizuje się
 bezprzewodowo (OTA, ang.~\textit{over the air}): nowa wersja trafia do
 nieużywanej z~dwóch partycji aplikacji po 3~MB i~jest uruchamiana
 na próbę. Ma 60~s na wykonanie pierwszego udanego wnioskowania. Jeśli
-to się uda, oznacza się jako poprawna; w~przeciwnym razie oznacza się
-jako błędna, a~węzeł uruchamia się ponownie z~poprzednią wersją
+to się uda, program oznacza ją jako poprawną; w~przeciwnym razie oznacza
+ją jako błędną, a~węzeł uruchamia się ponownie z~poprzednią wersją
 \cite{espressif_idf}.
 
 \subsection{Napotkane problemy}
@@ -373,7 +377,8 @@ szacuje komputer (\ref{sec:kalibracja-zewn-fuzja}).
 Na komputerze pakiety odbiera program w~Pythonie, wykorzystany potem
 w~węźle ROS~2 (\ref{sec:ros2}). Odrzuca on pakiety o~złym znaczniku,
 wersji lub długości, rozpoznaje kamerę po polu identyfikatora
-i~sprawdza zgodność adresu IP nadawcy. Dla każdej kamery liczy pakiety
+i~sprawdza, czy zgadza się on z~adresem IP nadawcy. Pakiety niezgodne
+domyślnie odrzuca i~zapisuje ostrzeżenie. Dla każdej kamery liczy pakiety
 na sekundę, utracone pakiety i~ponowne uruchomienia węzła (cofnięcie
 numeru sekwencyjnego).
 
@@ -460,21 +465,21 @@ dla każdej grupy: azymut = średnia kątowa ważona pewnością,
 Z~każdej kamery brano tylko ostatni pakiet, o~ile był młodszy niż okno
 $T_w = 0{,}5$~s. Okno obejmuje opóźnienie od zdjęcia do odbioru na
 komputerze, wynoszące ok.~0,17--0,28~s, oraz okres klatki (ok.~0,125~s),
-z~zapasem. Starszy pakiet oznacza, że kamera przestała nadawać, więc jej
+z~zapasem [TODO: wartości z~pomiaru przy XCLK 24~MHz, \ref{sec:wydajnosc}]. Starszy pakiet oznacza, że kamera przestała nadawać, więc jej
 detekcje są pomijane. Pakiet, który dotarł po pakiecie nowszym z~tej samej
-kamery, jest odrzucany. Węzeł fuzji może kompensować obrót robota
+kamery, jest odrzucany. Węzeł ROS~2 może kompensować obrót robota
 wzorem~\eqref{eq:kompensacja-obrotu}, pobierając prędkość kątową
 $\omega$ z~tematu odometrii, jednak odometrii nie podłączono, więc we
 wszystkich testach $\omega = 0$. Detekcje łączono metodą
 najbliższego sąsiada z~bramkowaniem (\ref{subsec:asocjacja}), przy czym
 różnicę azymutów liczono względem średniego azymutu grupy. Azymut
 obiektu liczono jako średnią kątową
-(wzór~\eqref{eq:srednia-katowa}) z~wagami równymi pewności. Węzeł ma też
-drugi tryb łączenia, w~którym azymut obiektu jest azymutem z~tej kamery,
+(wzór~\eqref{eq:srednia-katowa}) z~wagami równymi pewności. Węzeł ROS~2
+ma też drugi tryb łączenia, w~którym azymut obiektu jest azymutem z~tej kamery,
 w~której obiekt leży najbliżej środka kadru, czyli $|\alpha|$ jest
 najmniejsze. Wykorzystuje on to, że przy krawędzi kadru paralaksa jest
 największa (\ref{subsec:uklad-odniesienia}). Tryb wybiera się
-parametrem węzła, a~domyślnie stosowana jest średnia. Próg pewności
+parametrem węzła ROS~2, a~domyślnie stosowana jest średnia. Próg pewności
 $p_{\min}$ jest równy progowi modelu (0,5).
 
 Próg asocjacji $\gamma$ wynika z~geometrii. Obiekt widziany przez
@@ -505,8 +510,8 @@ pokazano na rys.~\ref{fig:fuzja-nakladanie}.
 Algorytm zaimplementowano w~Pythonie 3.12.3 jako moduł
 niezależny od ROS~2 i~sprawdzono najpierw na danych syntetycznych
 (obszar nakładania, przejście przez $\pm 180^\circ$, różne przesunięcia
-zegarów, ponowne uruchomienie węzła), a~następnie z~sześcioma węzłami
-w~węźle ROS~2.
+zegarów, ponowne uruchomienie węzła kamerowego), a~następnie jako
+część węzła ROS~2 z~sześcioma węzłami kamerowymi.
 
 % ---------------------------------------------------------------------
 \section{Integracja z~ROS~2}
@@ -515,7 +520,8 @@ w~węźle ROS~2.
 W~ROS~2 aplikacja składa się z~węzłów wymieniających komunikaty przez
 nazwane tematy w~modelu publikuj--subskrybuj, a~komunikację realizuje
 warstwa DDS (ang.~\textit{Data Distribution Service})
-\cite{macenski_2022}.
+\cite{macenski_2022}. Aby odróżnić je od węzłów kamerowych, dalej
+nazywa się je węzłami ROS~2.
 
 ROS~2 działa w~kontenerze Dockera w~WSL~2 (\ref{sec:komputer-siec}). Aby
 pakiety UDP z~węzłów docierały do kontenera, WSL~2 przełączono
@@ -537,13 +543,13 @@ dlatego węzły ROS~2 zgłaszają się do serwera wykrywania Fast DDS
 \end{figure}
 
 Oprogramowanie podzielono na pakiet \texttt{fomo\_msgs} z~definicjami
-komunikatów i~pakiet \texttt{fomo\_fusion} z~węzłem w~Pythonie, który
+komunikatów i~pakiet \texttt{fomo\_fusion} z~węzłem ROS~2 w~Pythonie, który
 korzysta z~modułów odbioru (\ref{sec:udp}) i~fuzji
-(\ref{sec:kalibracja-zewn-fuzja}) (rys.~\ref{fig:graf-ros2}). Węzeł co
-5~ms odczytuje oczekujące pakiety UDP i~od razu publikuje detekcje,
+(\ref{sec:kalibracja-zewn-fuzja}) (rys.~\ref{fig:graf-ros2}). Węzeł ROS~2
+co 5~ms odczytuje oczekujące pakiety UDP i~od razu publikuje detekcje,
 a~z~częstotliwością 10~Hz wykonuje fuzję i~publikuje obiekty. Parametry
 (port, klasy, pliki $\mathbf{K}_{96}$, parametry fuzji, temat odometrii)
-zapisano w~pliku YAML. Węzeł publikuje trzy tematy:
+zapisano w~pliku YAML. Publikowane są trzy tematy:
 \begin{itemize}[nosep]
   \item \texttt{/fomo/detections} (\texttt{fomo\_msgs/CameraDetections})
         -- detekcje z~każdego pakietu UDP wraz z~azymutami,

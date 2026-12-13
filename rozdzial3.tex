@@ -67,7 +67,7 @@ rys.~\ref{fig:schemat-systemu}.
   \includegraphics[width=\textwidth]{imgs/schemat_systemu.drawio.png}
   \caption{Schemat blokowy systemu. Przetwarzanie obrazu odbywa się na
     węzłach kamerowych, a~do komputera nadrzędnego trafiają jedynie
-    wyniki detekcji}
+    wyniki detekcji (opracowanie własne)}
   \label{fig:schemat-systemu}
 \end{figure}
 
@@ -75,8 +75,8 @@ System składa się z~sześciu węzłów kamerowych rozmieszczonych dookoła
 robota co $60^\circ$ oraz komputera nadrzędnego. Każdy węzeł zbudowany
 jest z~mikrokontrolera ESP32-S3 i~modułu kamery, a~z~komputerem
 komunikuje się przez sieć Wi-Fi z~wykorzystaniem protokołu UDP. Węzeł
-wykonuje akwizycję obrazu, korekcję dystorsji, inferencję modelu
-detekcji i~wysyła wynik. Komputer odbiera dane ze wszystkich węzłów,
+wykonuje akwizycję obrazu, korekcję dystorsji i~wnioskowanie modelu
+detekcji, a~następnie wysyła wynik. Komputer odbiera dane ze wszystkich węzłów,
 szacuje przesunięcia ich zegarów, przelicza detekcje do układu robota,
 łączy je i~publikuje wyniki w~ROS~2. Mikrokontroler wystarcza do
 wykonania niewielkiej sieci neuronowej, a~operacje wymagające danych ze
@@ -103,10 +103,10 @@ i~publikuje wynik jako komunikat ROS~2.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{imgs/przeplyw_danych.drawio.png}
+  \includegraphics[width=0.65\textwidth]{imgs/przeplyw_danych.drawio.png}
   \caption{Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym.
     Obraz nie opuszcza węzła -- przez sieć przesyłane są jedynie
-    wyniki detekcji}
+    wyniki detekcji (opracowanie własne)}
   \label{fig:przeplyw-danych}
 \end{figure}
 
@@ -136,7 +136,7 @@ z~sensorem OV5640, osadzonych na gotowej płytce ESP32-S3-CAM. Węzeł
 samodzielnie wykonuje zdjęcie, koryguje dystorsję, uruchamia model
 detekcji i~wysyła wynik do komputera nadrzędnego (\ref{sec:wymagania}),
 dlatego jego sprzęt musi jednocześnie obsłużyć kamerę, sieć Wi-Fi
-i~inferencję sieci neuronowej. Na wszystkie węzły wgrywa się ten sam
+i~wykonanie sieci neuronowej. Na wszystkie węzły wgrywa się ten sam
 program, a~numer kamery i~adres IP węzeł ustala na podstawie adresu MAC
 płytki (\ref{subsec:wezel-siec}). W~podrozdziale uzasadniono wybór
 mikrokontrolera i~kamery oraz opisano płytkę, na której zbudowano węzeł.
@@ -203,10 +203,10 @@ węzłach upraszcza aktualizację.
 \subsection{Kamera}
 
 W~węzłach zastosowano moduły kamer z~sensorem OV5640 \cite{omnivision_ov5640}.
-Producent modułu deklaruje kąt widzenia po przekątnej $120^\circ$
+Według opisu sprzedawcy moduł ma kąt widzenia po przekątnej $120^\circ$
 \cite{amazon_ov5640_120}. Kamera pracuje w~rozdzielczości
-QVGA ($320 \times 240$), z~sygnałem zegarowym
-XCLK o~częstotliwości 24~MHz.
+QVGA ($320 \times 240$), z~zegarem taktującym sensor (XCLK)
+o~częstotliwości 24~MHz.
 % XCLK: 20 MHz w pomiarach z 11.11 (poprzedni moduł kamery); po zmianie na
 % OV5640 kamera ograniczała FPS (7,89 FPS), więc 3.12 podniesiono do 24 MHz.
 
@@ -215,7 +215,9 @@ wymagania. Kamera o~mniejszym kącie ma mniejszą dystorsję i~daje więcej
 pikseli na obiekt, ale sześć takich kamer nie pokryje pełnego kąta
 $360^\circ$. Większy kąt zapewnia pokrycie z~nakładaniem pól widzenia,
 kosztem większej dystorsji. Przyjęto wymaganie poziomego kąta widzenia
-w~zakresie $70$--$90^\circ$.
+w~zakresie $70$--$90^\circ$: dolna granica to $60^\circ$ przypadające na
+jedną kamerę z~zapasem na nakładanie pól widzenia, a~górną wyznaczają
+rosnąca dystorsja i~coraz mniej pikseli na obiekt.
 
 Poziomy kąt widzenia kamery wyznaczono pomiarowo. Kamerę ustawiono
 w~odległości $d$ od miarki i~odczytano szerokość $w$ widocznego
@@ -225,10 +227,11 @@ w~kadrze odcinka miarki. Kąt obliczono ze wzoru
   \label{eq:hfov-pomiar}
 \end{equation}
 Dla $d =$~20~cm i~$w =$~31~cm otrzymano
-$\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie.
+$\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie
+[TODO: niepewność pomiaru i~która kamera była mierzona].
 Kąt po przekątnej obrazu $320 \times 240$ wyznaczony z~kalibracji kamery
 (\ref{sec:kalibracja-wewn}) wynosi ok.~$97^\circ$, czyli wyraźnie mniej
-niż deklarowane $120^\circ$. Pionowy kąt widzenia obrazu po korekcji
+niż podawane $120^\circ$. Pionowy kąt widzenia obrazu po korekcji
 dystorsji wynosi ok.~$55^\circ$ (tab.~\ref{tab:k96}). W~pracy przyjęto
 wartości wyznaczone dla używanej kamery.
 
@@ -272,7 +275,10 @@ ok.~$76^\circ$. Kamery rozmieszczone równomiernie na obwodzie robota
 pokrywają pełny kąt $360^\circ$, jeśli $N \cdot \mathrm{HFOV} \geq
 360^\circ$, gdzie $N$ to liczba kamer. Wystarcza zatem sześć kamer
 rozstawionych co $60^\circ$, a~pola widzenia sąsiednich kamer
-nakładają się o~ok.~$76^\circ - 60^\circ = 16^\circ$. Obiekt na
+nakładają się o~ok.~$76^\circ - 60^\circ = 16^\circ$
+(rys.~\ref{fig:rozmieszczenie-kamer}). Kamery oznaczono cam0--cam5:
+cam0 jest skierowana do przodu robota, a~kolejne rozmieszczono co
+$60^\circ$ w~lewo. Obiekt na
 krawędzi kadru nie znika więc między kamerami, ale może zostać wykryty
 dwukrotnie, czemu zapobiega fuzja detekcji
 (\ref{sec:kalibracja-zewn-fuzja}).
@@ -282,7 +288,7 @@ dwukrotnie, czemu zapobiega fuzja detekcji
   \includegraphics[width=0.7\textwidth]{imgs/rozmieszczenie_kamer.png}
   \caption{Rozmieszczenie kamer na robocie (widok z~góry). Pola widzenia
     sąsiednich kamer nakładają się o~ok.~$16^\circ$, a~w~pobliżu robota,
-    między kamerami, występują martwe strefy}
+    między kamerami, występują martwe strefy (opracowanie własne)}
   \label{fig:rozmieszczenie-kamer}
 \end{figure}
 
@@ -336,7 +342,7 @@ odległości $h / \tan(\mathrm{VFOV}/2) \approx 1{,}9\,h$ od obiektywu.
 Kamery zamocowano na wysokości $h = 85$~mm, więc podłoże jest widoczne
 od ok.~16~cm od obiektywu. Bliższe, niskie obiekty mogą znaleźć się
 poniżej dolnej krawędzi kadru, mimo że leżą poza martwą strefą
-wyznaczoną wzorem~\eqref{eq:d-min}. Zasięg detekcji od góry ogranicza
+wyznaczoną wzorem~\eqref{eq:d-min}. Maksymalny zasięg detekcji ogranicza
 z~kolei mała rozdzielczość obrazu: obiekt odległy zajmuje tylko kilka
 pikseli i~model przestaje go wykrywać. Zmierzony zasięg detekcji podano
 w~podrozdziale~\ref{sec:jakosc-detekcji}.
@@ -364,13 +370,12 @@ robota. Dla obiektów dalszych
 niż 0,5~m zmienia to kierunek widzenia obiektu o~mniej niż $0{,}5^\circ$.
 Sześć płytek ESP32-S3 osadzono we wsuwanych slotach w~pobliżu otworów
 na kamery, a~chłodzenie jest pasywne, przez szczeliny w~obudowie
-(rys.~\ref{fig:obudowa-render}). [TODO: sposób zasilania węzłów,
-zgodnie z~podrozdziałem~\ref{subsec:zasilanie}.]
+(rys.~\ref{fig:obudowa-render}).
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.7\textwidth]{imgs/obudowa_render.pdf}
-  \caption{Model podstawy obudowy}
+  \caption{Model podstawy obudowy (opracowanie własne)}
   \label{fig:obudowa-render}
 \end{figure}
 
@@ -420,14 +425,16 @@ dla ich adresów MAC, aby serwer DHCP nie przydzielił ich innym
 urządzeniom. Rezerwacja w~routerze zapewnia też stały adres komputera,
 który wraz z~portem docelowym 5005 zapisano w~konfiguracji
 oprogramowania węzłów. Program odbiorczy nasłuchuje na tym porcie na
-wszystkich interfejsach i~rozpoznaje nadawcę po polu identyfikatora
-kamery, a~nie po adresie IP.
+wszystkich interfejsach i~rozpoznaje kamerę po polu identyfikatora
+w~pakiecie. Pakiety, w~których identyfikator nie zgadza się z~adresem IP
+nadawcy, domyślnie odrzuca z~ostrzeżeniem (\ref{sec:udp}).
 
 Ilość przesyłanych danych jest bardzo mała. Pakiet bez detekcji ma
 z~nagłówkami UDP i~IPv4 54~B, a~każda detekcja dodaje 14~B
 (\ref{sec:udp}). Przy jednej
 detekcji na klatkę sześć węzłów pracujących z~częstotliwością ok.~9
-klatek na sekundę generuje strumień
+klatek na sekundę [TODO: zaktualizować po pomiarze przy XCLK 24~MHz]
+generuje strumień
 $6 \cdot 9 \cdot 68\,\mathrm{B} \approx 3{,}7$~kB/s, a~nawet przy
 największej liczbie 32 detekcji w~pakiecie -- ok.~27~kB/s.
 Dla porównania przesyłanie surowych klatek QVGA w~odcieniach szarości

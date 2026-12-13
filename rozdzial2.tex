@@ -27,9 +27,9 @@ układzie procesor, pamięć RAM, pamięć programu oraz peryferia, takie jak
 liczniki, przetworniki analogowo-cyfrowe i~interfejsy komunikacyjne
 \cite{wolf_2017}. Układ SoC dokłada do tego wyspecjalizowane bloki, np.
 moduł radiowy Wi-Fi, akceleratory sprzętowe lub kilka rdzeni
-\cite{marwedel_2021}. Granica między MCU a~SoC jest umowna:
-producenci opisują mikrokontrolery z~wbudowanym Wi-Fi jako SoC oparte na
-mikrokontrolerze \cite{espressif_esp32s3_ds}. Do tej grupy należy ESP32-S3,
+\cite{marwedel_2021}. Granica między MCU a~SoC jest umowna, np. firma
+Espressif opisuje ESP32-S3 jako SoC oparty na mikrokontrolerze
+\cite{espressif_esp32s3_ds}. Do tej grupy należy ESP32-S3,
 opisany w~podrozdziale~\ref{sec:wezel}.
 
 \subsection{Hierarchia pamięci}
@@ -96,8 +96,9 @@ w~opóźnienie systemu (\ref{sec:wydajnosc}).
 
 System czasu rzeczywistego to system, którego poprawność zależy nie tylko od
 wyniku, lecz także od chwili, w~której wynik powstaje. Według Kopetza termin
-(ang.~\textit{deadline}) jest twardy, gdy jego przekroczenie może mieć poważne
-skutki, oraz typu \textit{firm}, gdy spóźniony wynik jest bezużyteczny, ale
+(ang.~\textit{deadline}) jest typu \textit{hard}, gdy jego przekroczenie może
+mieć poważne skutki, oraz typu \textit{firm}, gdy spóźniony wynik jest
+bezużyteczny, ale
 nie szkodzi \cite{kopetz_2011}. Detekcja obiektów wokół robota
 należy do tej drugiej grupy: spóźniony wynik opisuje nieaktualne położenie,
 więc się go odrzuca, a~po chwili przychodzi nowy. Ten argument wraca przy
@@ -137,8 +138,10 @@ w~stosunku
   \frac{K_\mathrm{r}}{K_\mathrm{s}} = \frac{1}{N} + \frac{1}{D_K^2} ,
   \label{eq:koszt-rozdzielny}
 \end{equation}
-czyli dla filtrów $3 \times 3$ 8--9 razy, przy niewielkim spadku
-dokładności. Mnożnik szerokości
+\noindent gdzie $K_\mathrm{r}$ i~$K_\mathrm{s}$ to liczba operacji MAC
+splotu rozdzielnego w~głębokości i~zwykłego splotu. Dla filtrów
+$3 \times 3$ liczba operacji maleje więc 8--9-krotnie, przy niewielkim
+spadku dokładności. Mnożnik szerokości
 $\alpha_\mathrm{w} \in (0, 1]$ zmniejsza liczbę kanałów w~każdej warstwie,
 a~liczba obliczeń i~parametrów maleje w~przybliżeniu
 $\alpha_\mathrm{w}^2$-krotnie \cite{howard_2017}. Sieć MobileNetV2 jest
@@ -183,9 +186,9 @@ Faster R-CNN & prostokąty i~klasy & NMS
 & 6,1~mln param., 25,2~mld MAC\textsuperscript{a} \\
 SSD & prostokąty i~klasy & NMS
 & 6,8~mln param., 1,2~mld MAC\textsuperscript{a} \\
-YOLO & prostokąty i~klasy (siatka $S \times S$) & NMS & -- \\
+YOLO & prostokąty i~klasy (siatka $S \times S$) & NMS & --\textsuperscript{c} \\
 CenterNet & środki obiektów i~rozmiary prostokątów
-& lokalne maksima mapy & -- \\
+& lokalne maksima mapy & --\textsuperscript{c} \\
 FOMO & centroidy na siatce komórek & próg i~obrys zaznaczonych komórek
 & ok.~240~kB RAM\textsuperscript{b} \\
 \bottomrule
@@ -194,9 +197,11 @@ FOMO & centroidy na siatce komórek & próg i~obrys zaznaczonych komórek
 \vspace{2pt}
 {\footnotesize \textsuperscript{a}~z~siecią MobileNet, wejście
 $300 \times 300$;
-\textsuperscript{b}~MobileNetV2 $\alpha_\mathrm{w} = 0{,}35$, wejście
+\textsuperscript{b}~pamięć RAM potrzebna do wykonania modelu, a~nie liczba
+parametrów; MobileNetV2 $\alpha_\mathrm{w} = 0{,}35$, wejście
 $96 \times 96$ w~odcieniach szarości, mikrokontroler Cortex-M7, dane
-producenta.}
+producenta; \textsuperscript{c}~w~cytowanych pracach brak wariantu
+z~siecią MobileNet.}
 \end{table}
 
 \subsection{Uczenie maszynowe na mikrokontrolerach}
@@ -274,9 +279,9 @@ całkowite 8-bitowe (int8). Stosuje się do tego odwzorowanie afiniczne
   r = S\,(q - Z) ,
   \label{eq:kwantyzacja}
 \end{equation}
-\noindent gdzie $r$ to wartość rzeczywista, $q$ -- wartość skwantowana,
+\noindent gdzie $r$ to wartość rzeczywista, $q$ -- wartość skwantyzowana,
 $S$ -- skala, a~$Z$ -- punkt zerowy, czyli liczba całkowita odpowiadająca
-$r = 0$. W~TensorFlow Lite wagi są kwantowane symetrycznie ($Z = 0$),
+$r = 0$. W~TensorFlow Lite wagi są kwantyzowane symetrycznie ($Z = 0$),
 z~osobną skalą dla każdego kanału wyjściowego splotu, a~aktywacje
 asymetrycznie, z~jedną skalą na cały tensor \cite{litert_quant}.
 Iloczyny sumuje się w~akumulatorze 32-bitowym, więc sieć jest wykonywana
@@ -351,10 +356,10 @@ odległość \cite{hartley_2004}.
   \centering
   % Źródło rysunku: imgs/model_otworkowy.tex (TikZ, standalone) -> PDF.
   \includegraphics[width=0.5\textwidth]{imgs/model_otworkowy.pdf}
-  \caption{Model otworkowy kamery w~widoku z~góry. Wszystkie punkty
-    leżące na promieniu $CP$ rzutują się na ten sam piksel $u$, więc
-    z~jednego obrazu można wyznaczyć kierunek $\alpha$ do punktu, ale
-    nie jego odległość (opracowanie własne na podstawie
+  \caption{Model otworkowy kamery. Wszystkie punkty leżące na promieniu
+    wychodzącym ze środka rzutowania, np. $P$ i~$P'$, rzutują się na ten
+    sam piksel $p$, więc z~jednego obrazu można wyznaczyć kierunek do
+    punktu, ale nie jego odległość (opracowanie własne na podstawie
     \cite{hartley_2004})}
   \label{fig:model-otworkowy}
 \end{figure}
@@ -464,8 +469,7 @@ ogniskowe $f_x$ i~$f_y$.
 
 Na obrazie bez dystorsji kąt $\alpha$ między osią optyczną a~rzutem
 kierunku do obiektu na płaszczyznę poziomą spełnia
-$\tan\alpha = X_c / Z_c$ (rys.~\ref{fig:model-otworkowy}), więc ze
-wzoru~\eqref{eq:rzut-otworkowy}
+$\tan\alpha = X_c / Z_c$, więc ze wzoru~\eqref{eq:rzut-otworkowy}
 \begin{equation}
   x_n = \frac{u - c_x}{f_x} , \qquad \alpha = \arctan x_n .
   \label{eq:kierunek}
@@ -652,7 +656,7 @@ Nagłówek & min. 20~B & 8~B \\
 Opóźnienie przy utracie pakietu & rośnie (czekanie na retransmisję)
 & bez zmian (pakiet przepada) \\
 Typowe zastosowania & WWW, poczta, przesyłanie plików
-& strumienie audio i~wideo, DNS, dane pomiarowe \\
+& strumienie audio i~wideo, DNS, zarządzanie siecią (SNMP) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -686,8 +690,8 @@ with collision avoidance}), więc czas dostarczenia ramki zależy od
 liczby nadających urządzeń i~zakłóceń oraz zmienia się od ramki do ramki
 (ang.~\textit{jitter}). Ramki do jednego odbiorcy są potwierdzane
 w~warstwie łącza danych i~ponawiane, ale liczba prób jest ograniczona.
-W~planie 11~kanałów pasma 2,4~GHz tylko trzy kanały wzajemnie się nie
-pokrywają (1, 6 i~11), a~pasmo jest współdzielone z~sąsiednimi sieciami
+W~paśmie 2,4~GHz tylko trzy kanały wzajemnie się nie pokrywają (np. 1,
+6 i~11), a~pasmo jest współdzielone z~sąsiednimi sieciami
 \cite{kurose_2021}. Wpływ tych zjawisk na opóźnienie systemu pokazano
 w~podrozdziale~\ref{sec:wydajnosc}.
 % kurose_2021: podrozdz. 7.3.1 (kanały 2,4 GHz), 7.3.2 (CSMA/CA,

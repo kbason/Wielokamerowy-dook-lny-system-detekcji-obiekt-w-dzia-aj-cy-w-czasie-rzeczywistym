@@ -17,12 +17,10 @@
 \usepackage{mathtools}
 \usepackage{amsfonts}
 \usepackage{amsmath}
-\usepackage{amsthm}
 
 % \usepackage{tabularx}
 
 % Dodane biblioteki
-\usepackage{changepage} % To adjust the width of the column for the title part and figures/tables (adjustwidth environment)
 \usepackage{hyperref}
 
 % --- < bibliografia > ---
@@ -33,9 +31,11 @@ sorting=none,
 %
 % Zastosuj styl wpisu bibliograficznego właściwy językowi publikacji.
 language=autobib,
-autolang=other,
+% Wszystkie opisy (wyd., i, term. wiz.) po polsku, niezależnie od języka źródła.
+autolang=none,
 % Zapisuj datę dostępu do strony WWW w formacie RRRR-MM-DD.
-urldate=iso8601,
+urldate=iso,
+seconds=true,
 % Nie dodawaj numerów stron, na których występuje cytowanie.
 backref=false,
 % Podawaj ISBN.
@@ -46,8 +46,8 @@ url=true,
 %
 % Ustawienia związane z polskimi normami dla bibliografii.
 maxbibnames=3,
-% Jeżeli używamy BibTeXa:
-backend=bibtex
+% Backend biber (Overleaf uruchamia go automatycznie):
+backend=biber
 ]{biblatex}
 
 \usepackage{csquotes}
@@ -55,6 +55,8 @@ backend=bibtex
 \DeclareQuoteAlias{croatian}{polish}
 
 \addbibresource{bibliografia.bib}
+% Bibliografia wyrównana do lewej -- adresy URL nie są rozstrzelone spacjami.
+\appto{\bibsetup}{\raggedright}
 
 % Nie wyświetlaj wybranych pól.
 %\AtEveryBibitem{\clearfield{note}}
@@ -67,7 +69,6 @@ backend=bibtex
 \usepackage{courier}
 
 \usepackage{listings}
-\lstloadlanguages{TeX}
 
 \lstset{
 	literate={ą}{{\k{a}}}1
@@ -103,13 +104,7 @@ backend=bibtex
 
 \usepackage{array}
 \usepackage{tabularx}
-\usepackage{multirow}
 \usepackage{booktabs}
-\usepackage{makecell}
-\usepackage[flushleft]{threeparttable}
-
-% defines the X column to use m (\parbox[c]) instead of p (`parbox[t]`)
-\newcolumntype{C}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
 
 
 %---------------------------------------------------------------------------

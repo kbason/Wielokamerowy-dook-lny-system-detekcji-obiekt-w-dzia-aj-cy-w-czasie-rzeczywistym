@@ -45,8 +45,8 @@ rozwoju.
 Najwięcej czasu w~pętli węzła zajmuje wykonanie sieci neuronowej
 (\ref{sec:wydajnosc}), dlatego dalsze przyspieszenie węzła powinno zacząć się
 od zmierzenia czasu poszczególnych warstw sieci. Pozwoliłoby to sprawdzić,
-dlaczego sieć wykonuje się wolniej, niż wynikałoby z~danych producenta dla
-biblioteki ESP-NN. Można też zastąpić środowisko TensorFlow Lite Micro
+czy czas wykonania sieci da się zbliżyć do wyników podawanych przez
+producenta biblioteki ESP-NN, które dotyczą jednak innego modelu. Można też zastąpić środowisko TensorFlow Lite Micro
 dołączane przez Edge Impulse wersją przygotowaną przez firmę Espressif,
 kompilować kod przetwarzania wstępnego z~optymalizacją oraz podawać do
 modelu obraz bezpośrednio w~postaci liczb 8-bitowych. Drugi rdzeń
