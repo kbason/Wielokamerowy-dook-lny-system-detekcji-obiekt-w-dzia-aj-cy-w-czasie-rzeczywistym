@@ -15,6 +15,12 @@
 % - Co się nie udało / czego nie zrealizowano i dlaczego.
 % Stan: ⏳ (na koniec)
 
+\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\begin{itemize}[nosep]
+  \item wyniki przy każdym zadaniu z~podrozdziału~\ref{sec:cel-zakres}, z~konkretnymi liczbami (liczba klatek na sekundę, opóźnienie, błąd azymutu, skuteczność detekcji),
+  \item czego nie zrealizowano i~dlaczego.
+\end{itemize}
+
 
 % ---------------------------------------------------------------------
 \section{Kierunki dalszego rozwoju}
@@ -30,5 +36,23 @@
 %   (\ref{subsec:oswietlenie}).
 % - Więcej klas obiektów, szacowanie odległości, śledzenie obiektów
 %   w czasie.
-% Stan: ✅
+% Stan: ✅ tekst (wersja robocza 13.12)
+
+Najwięcej czasu w~pętli węzła zajmuje wykonanie sieci neuronowej
+(\ref{sec:wydajnosc}), dlatego dalsze przyspieszenie węzła powinno zacząć się
+od zmierzenia czasu poszczególnych warstw sieci. Pozwoliłoby to sprawdzić,
+dlaczego sieć wykonuje się wolniej, niż wynikałoby z~danych producenta dla
+biblioteki ESP-NN. Można też zastąpić środowisko TensorFlow Lite Micro
+dołączane przez Edge Impulse wersją przygotowaną przez firmę Espressif,
+kompilować kod przetwarzania wstępnego z~optymalizacją oraz podawać do
+modelu obraz bezpośrednio w~postaci liczb 8-bitowych. Drugi rdzeń
+procesora mógłby przygotowywać kolejną klatkę w~czasie wykonywania sieci
+albo wykonywać drugą instancję modelu.
+
+Model warto douczyć na zbiorze uzupełnionym o~zdjęcia z~jasnych
+pomieszczeń (\ref{subsec:oswietlenie}). Rozszerzenie systemu o~kolejne
+klasy obiektów wymaga jedynie nowego zbioru danych i~ponownego treningu.
+Dalszymi krokami mogą być szacowanie odległości do obiektów, np. na
+podstawie położenia ich dolnej krawędzi w~kadrze, oraz śledzenie obiektów
+w~czasie, które pozwoliłoby wygładzić wyznaczane kierunki.
 

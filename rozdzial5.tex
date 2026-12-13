@@ -19,6 +19,15 @@
 % - Wzorzec prawdy dla kierunków: np. znaczniki kątów na podłodze.
 % Stan: ✅ (wydajność), ⏳ (scenariusze systemowe)
 
+\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\begin{itemize}[nosep]
+  \item stanowisko: robot z~obudową w~środku, znaczniki 24~kierunków co $15^\circ$ na okręgach o~promieniu 1~m i~2~m,
+  \item wersje: firmware węzłów, model (MobileNetV2 0,35, eksport nr~7), parametry fuzji ($\gamma = 20^\circ$, $T_w = 0{,}5$~s),
+  \item rejestracja: dla każdego ustawienia nagranie tematów \texttt{/fomo/detections} i~\texttt{/fomo/objects} (ok.~5~s),
+  \item wydajność węzła: statystyki z~oprogramowania węzła (średnia i~maksimum z~bloków po 50 klatek, pierwszy blok pomijany),
+  \item miary: skuteczność wykrycia w~danym kierunku, błąd azymutu, liczba obiektów po fuzji, liczba fałszywych detekcji na minutę.
+\end{itemize}
+
 
 % ---------------------------------------------------------------------
 \section{Ocena modelu i~jakość detekcji}
@@ -37,6 +46,14 @@
 % - Rys.: skuteczność od odległości.
 % Stan: ⏳
 
+\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\begin{itemize}[nosep]
+  \item metryki Edge Impulse na zbiorze testowym: $F_1$, precyzja, czułość, macierz pomyłek (z~uwagą, że losowy podział serii podobnych zdjęć zawyża wyniki),
+  \item zasoby i~czas wykonania modelu na ESP32-S3: arena, pamięć flash, DSP, klasyfikacja,
+  \item skuteczność wykrycia dla 24~kierunków i~dwóch odległości, z~podziałem na kamery,
+  \item fałszywe detekcje: 5~min pracy bez obiektu w~otoczeniu robota.
+\end{itemize}
+
 
 % ---------------------------------------------------------------------
 \section{Dokładność kalibracji i~fuzji}
@@ -52,6 +69,14 @@
 % - Rys.: błąd azymutu w funkcji kierunku.
 % - Tab.: A vs B2.
 % Stan: ⏳
+
+\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\begin{itemize}[nosep]
+  \item zestawienie błędów reprojekcji i~kątów widzenia kamer (tab.~\ref{tab:kalibracja} i~\ref{tab:k96}),
+  \item błąd azymutu w~funkcji kierunku (wykres) wraz z~niepewnością pomiaru HFOV,
+  \item sprawdzenie kątów $\psi_k$ kamer na zmontowanym robocie (średni błąd azymutu każdej kamery),
+  \item fuzja w~obszarach nakładania: jeden obiekt zamiast dwóch; porównanie łączenia przez średnią i~przez kamerę z~obiektem najbliżej środka kadru.
+\end{itemize}
 
 
 % ---------------------------------------------------------------------
@@ -84,6 +109,15 @@
 % - Rys.: oś czasu jednej klatki (Gantt).
 % Stan: ✅ (węzeł), ⏳ (system)
 
+\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\begin{itemize}[nosep]
+  \item przebieg optymalizacji węzła: 1,8 $\rightarrow$ 8,91~klatki/s, opóźnienie 668 $\rightarrow$ 171~ms (poprzedni moduł kamery, model 0,1),
+  \item wydajność z~kamerą OV5640 i~modelem 0,35: XCLK 20~MHz (7,89~klatki/s, wiek klatki 129~ms) i~24~MHz,
+  \item sześć węzłów jednocześnie przez 10--15~min: liczba klatek na sekundę, utrata pakietów, rozrzut odstępów między pakietami,
+  \item opóźnienie po stronie komputera oraz od zdarzenia do komunikatu ROS~2 (nagranie w~zwolnionym tempie),
+  \item znaczenie opóźnienia dla robota: błąd kierunku przy obrocie.
+\end{itemize}
+
 
 % ---------------------------------------------------------------------
 \section{Ograniczenia i~porównanie z~innymi rozwiązaniami}
@@ -102,6 +136,14 @@
 % - Tab.: porównanie z innymi podejściami.
 % Stan: ⏳ (tekst o oświetleniu przeniesiony z 4.1 – uzupełnić wynikami testów,
 %       m.in. przypadek cam5: biały pojemnik na białym tle)
+
+\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\begin{itemize}[nosep]
+  \item fałszywe detekcje i~pominięcia, m.in. biały pojemnik na białym tle (cam5),
+  \item ograniczenia wynikające z~rozdzielczości $96 \times 96$ i~dokładności kątowej siatki FOMO,
+  \item ograniczenia sieci Wi-Fi: zmienne opóźnienie, utrata pakietów,
+  \item porównanie z~innymi rozwiązaniami (tabela): skaner laserowy, kamera $360^\circ$, kilka kamer podłączonych do jednego komputera.
+\end{itemize}
 
 \subsection{Wpływ oświetlenia}
 \label{subsec:oswietlenie}

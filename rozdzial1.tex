@@ -3,11 +3,6 @@
 % =====================================================================
 \chapter{Wprowadzenie}
 \label{ch:wprowadzenie}
-W~rozdziale przedstawiono motywację podjęcia tematu oraz problem, który
-rozwiązuje projektowany system (\ref{sec:motywacja}).
-Następnie określono cel, zakres i~założenia pracy
-(\ref{sec:cel-zakres}), a~na końcu opisano układ dalszej
-części pracy (\ref{sec:uklad-pracy}).
 % ---------------------------------------------------------------------
 \section{Motywacja i~kontekst pracy}
 \label{sec:motywacja}
@@ -45,20 +40,17 @@ algorytmu fuzji danych o~położeniu obiektów zwracanych przez
 poszczególne kamery. Wyniki działania systemu miały być dostępne jako
 komunikaty środowiska ROS~2.
 
-W~warstwie sprzętowej należało zapewnić odbiór danych o~wykrytych
-obiektach z~poszczególnych modułów. Rozważano wykorzystanie istniejącej
-lub zaprojektowanie własnej płytki z~mikrokontrolerem pośredniczącym
-w~komunikacji. Ostatecznie węzły kamerowe przesyłają wyniki
-bezpośrednio do komputera nadrzędnego przez sieć Wi-Fi, co uzasadniono
-w~podrozdziale~\ref{sec:wymagania}.
+Do odbioru danych z~poszczególnych modułów rozważano istniejącą lub
+własną płytkę z~mikrokontrolerem pośredniczącym w~komunikacji.
+Ostatecznie węzły przesyłają wyniki bezpośrednio do komputera
+nadrzędnego przez sieć Wi-Fi (\ref{sec:wymagania}).
 
 Na realizację celu złożyły się następujące zadania:
 \begin{itemize}[nosep]
   \item wybór platformy sprzętowej węzła i~kamer,
   \item projekt obudowy i~montaż systemu na robocie,
   \item zebranie zbioru danych i~wytrenowanie modelu FOMO,
-  \item opracowanie oprogramowania węzła: akwizycja obrazu, korekcja
-        dystorsji, inferencja i~wysyłanie wyników przez UDP,
+  \item opracowanie oprogramowania węzła i~komunikacji z~komputerem,
   \item opracowanie procedury kalibracji kamer,
   \item opracowanie algorytmu fuzji detekcji z~wielu kamer,
   \item integracja systemu ze środowiskiem ROS~2,
@@ -67,16 +59,13 @@ Na realizację celu złożyły się następujące zadania:
 
 \subsection{Zakres pracy}
 
-System wyznacza kierunek do wykrytych obiektów. Pomiar odległości do
-obiektów nie wchodzi w~zakres pracy. Nie obejmuje ona również śledzenia
-obiektów w~czasie, planowania ruchu robota ani wykorzystania wyników
-detekcji do sterowania nim.
+System wyznacza kierunek do wykrytych obiektów. Praca nie obejmuje
+pomiaru ich odległości, śledzenia obiektów w~czasie, planowania ruchu
+robota ani sterowania nim na podstawie wyników detekcji.
 
 \subsection{Założenia}
 
 \begin{itemize}[nosep]
-  \item System wyznacza azymut obiektu w~układzie robota, bez jego
-        odległości. 
   \item Sześć węzłów kamerowych rozmieszczono wokół robota co
         $60^\circ$ (\ref{sec:rozmieszczenie}).
   \item Model rozpoznaje jedną klasę obiektów (pojemnik, klasa
@@ -104,9 +93,15 @@ w~tym wpływ oświetlenia, w~podrozdziale~\ref{sec:ograniczenia}.
 % ---------------------------------------------------------------------
 \section{Układ pracy}
 \label{sec:uklad-pracy}
-% - Po jednym–dwóch zdaniach o każdym rozdziale 2–6
-%   (\ref{ch:teoria}, \ref{ch:projekt}, \ref{ch:implementacja},
-%   \ref{ch:testy}, \ref{ch:podsumowanie}).
-% - Pisać na końcu, gdy reszta jest gotowa.
-% Stan: ⏳ (na koniec)
+% Stan: ✅ wersja robocza (13.12) – sprawdzić na końcu, gdy rozdz. 5–6 gotowe.
+
+Rozdział~\ref{ch:teoria} zawiera podstawy teoretyczne: budowę układów
+SoC, detekcję obiektów metodą FOMO, model i~kalibrację kamery, fuzję
+danych oraz protokoły transportowe. W~rozdziale~\ref{ch:projekt}
+przedstawiono projekt systemu, a~w~rozdziale~\ref{ch:implementacja} jego
+implementację: trening modelu, kalibrację i~korekcję dystorsji,
+oprogramowanie węzła, komunikację, fuzję detekcji oraz integrację
+z~ROS~2. Rozdział~\ref{ch:testy} zawiera metodykę i~wyniki testów oraz
+ograniczenia systemu, a~rozdział~\ref{ch:podsumowanie} -- wnioski
+i~kierunki dalszego rozwoju.
 

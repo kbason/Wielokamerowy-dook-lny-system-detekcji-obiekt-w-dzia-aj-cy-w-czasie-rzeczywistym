@@ -15,9 +15,7 @@
 
 System wykrywa obiekty jednej klasy: biały, walcowy pojemnik
 z~jasnoniebieską etykietą, o~średnicy 100~mm i~wysokości 150~mm,
-oznaczony w~modelu jako \texttt{container}. Wykrywanie innych obiektów
-wymaga tylko nowego zbioru danych i~ponownego treningu
-(\ref{sec:cel-zakres}).
+oznaczony w~modelu jako \texttt{container}.
 
 Zdjęcia wykonywano osobnym programem dla węzła ESP32-S3. Węzeł
 uruchamia serwer HTTP (ang.~\textit{Hypertext Transfer Protocol})
@@ -54,9 +52,8 @@ C++ \cite{hymel_2023}. Ustawienia zestawiono w~tab.~\ref{tab:trening}.
 Obrazy trafiają do Edge Impulse już po tablicy LUT, czyli w~rozmiarze
 $96 \times 96$, więc tryb skalowania \textit{Squash} jedynie zapewnia,
 że nie są one przycinane. Skalę szarości wybrano zgodnie z~instrukcją
-tworzenia modelu FOMO \cite{edgeimpulse_fomo}. Pierwsza próba treningu z~optymalizatorem VeLO
-\cite{metz_2022} przerwała się z~powodu braku pamięci procesora
-graficznego, dlatego użyto optymalizatora Adam \cite{kingma_2015}. Model
+tworzenia modelu FOMO \cite{edgeimpulse_fomo}. Do treningu użyto
+optymalizatora Adam \cite{kingma_2015}. Model
 skwantyzowano do int8 (\ref{sec:detekcja-mcu}) i~wyeksportowano bez
 kompilatora EON, ponieważ w~tej postaci na ESP32-S3 przerywał działanie
 programu (\ref{subsec:wezel-inferencja}).
@@ -264,11 +261,9 @@ Tablica partycji & 2 partycje OTA po 3~MB & \ref{subsec:wezel-siec} \\
 \end{table}
 
 Przetwarzanie jednej klatki przedstawiono na rys.~\ref{fig:petla-wezla}.
-Węzeł pobiera najnowszą klatkę $320 \times 240$ w~odcieniach szarości,
-tablicą LUT tworzy obraz $96 \times 96$ i~przekazuje go do funkcji
-\texttt{run\_classifier} biblioteki Edge Impulse. Obiekty z~pewnością co
-najmniej 0,5 trafiają do pakietu UDP razem z~czasem wykonania zdjęcia
-(\ref{sec:udp}).
+Obraz $96 \times 96$ z~tablicy LUT trafia do funkcji
+\texttt{run\_classifier} biblioteki Edge Impulse, a~obiekty z~pewnością
+co najmniej 0,5 -- do pakietu UDP (\ref{sec:udp}).
 
 \begin{figure}[htbp]
   \centering
@@ -320,18 +315,13 @@ jako błędna, a~węzeł uruchamia się ponownie z~poprzednią wersją
 \subsection{Napotkane problemy}
 \label{subsec:wezel-problemy}
 
-\begin{itemize}[nosep]
-  \item \textbf{Błąd kompilatora.} GCC 13.2 kończył pracę błędem
-        wewnętrznym na nagłówkach Edge Impulse. Plik \texttt{main.cpp}
-        kompilowano więc z~\texttt{-O0}, a~funkcje wykonywane dla każdego
-        piksela oznaczono atrybutem \texttt{optimize("O2")}.
-  \item \textbf{Kontrola sterty.} Diagnostyczna kontrola całej pamięci,
-        w~tym 8~MB PSRAM, zajmowała ok.~400~ms na klatkę i~została
-        wyłączona.
-  \item \textbf{Rozmiar partycji.} Domyślna partycja 1~MB
-        \cite{espressif_idf} była zapełniona w~99,9\,\%,
-        dlatego zastosowano dwie partycje OTA po 3~MB.
-\end{itemize}
+Kompilator GCC 13.2 kończył pracę błędem wewnętrznym na nagłówkach
+Edge Impulse, dlatego plik \texttt{main.cpp} kompilowano z~\texttt{-O0},
+a~funkcje wykonywane dla każdego piksela oznaczono atrybutem
+\texttt{optimize("O2")}. Diagnostyczna kontrola całej sterty, w~tym
+8~MB PSRAM, zajmowała ok.~400~ms na klatkę i~została wyłączona,
+a~domyślną partycję aplikacji 1~MB \cite{espressif_idf}, zapełnioną
+w~99,9\,\%, zastąpiono dwiema partycjami OTA po 3~MB.
 
 
 % ---------------------------------------------------------------------
@@ -346,8 +336,7 @@ po czasie i~tak traci wartość (\ref{sec:protokoly}).
 
 Zastosowano format binarny (tab.~\ref{tab:pakiet-udp}): 26-bajtowy
 nagłówek i~14 bajtów na każdą detekcję, w~kolejności
-\textit{little-endian}. Pakiet bez detekcji ma z~nagłówkami UDP i~IPv4
-54~B, a~każda detekcja dodaje 14~B. Węzeł przesyła prostokąt zwrócony
+\textit{little-endian}. Węzeł przesyła prostokąt zwrócony
 przez bibliotekę Edge Impulse, a~środek obiektu $u = x + w/2$ liczy
 komputer. Numer sekwencyjny rośnie także przy nieudanym wysłaniu, więc
 każdy utracony pakiet widać jako lukę w~numeracji.
@@ -422,9 +411,7 @@ i~\eqref{eq:azymut-robota}:
 \end{eqwhere}
 Obraz zastosowanych kamer jest odbity lustrzanie w~poziomie, a~cały
 potok (kalibracja, LUT, zbiór danych) pracuje na obrazie odbitym, więc
-odbicie uwzględnia tylko znak $m_k = 1$. Komórka siatki FOMO obejmuje
-od $4{,}9^\circ$ do $7{,}4^\circ$ (wzór~\eqref{eq:rozdzielczosc-katowa}).
-Paralaksy (wzór~\eqref{eq:paralaksa}) nie korygowano, bo odległość
+odbicie uwzględnia tylko znak $m_k = 1$. Paralaksy (wzór~\eqref{eq:paralaksa}) nie korygowano, bo odległość
 obiektu nie jest znana. Przy krawędzi kadru wynosi ona ok.~$7{,}8^\circ$
 dla obiektu w~odległości 0,5~m i~ok.~$3{,}9^\circ$ dla 1~m, ale
 w~obszarze nakładania błędy dwóch kamer mają przeciwne znaki
@@ -492,8 +479,7 @@ drugi tryb łączenia, w~którym azymut obiektu jest azymutem z~tej kamery,
 w~której obiekt leży najbliżej środka kadru, czyli $|\alpha|$ jest
 najmniejsze. Wykorzystuje on to, że przy krawędzi kadru paralaksa jest
 największa (\ref{subsec:uklad-odniesienia}). Tryb wybiera się
-parametrem węzła, a~domyślnie stosowana jest średnia. Dwie
-detekcje z~jednej kamery zawsze dają dwa obiekty. Próg pewności
+parametrem węzła, a~domyślnie stosowana jest średnia. Próg pewności
 $p_{\min}$ jest równy progowi modelu (0,5).
 
 Próg asocjacji $\gamma$ wynika z~geometrii. Obiekt widziany przez
@@ -535,11 +521,9 @@ w~węźle ROS~2.
 W~ROS~2 aplikacja składa się z~węzłów wymieniających komunikaty przez
 nazwane tematy w~modelu publikuj--subskrybuj, a~komunikację realizuje
 warstwa DDS (ang.~\textit{Data Distribution Service})
-\cite{macenski_2022}. Do ROS~2 wyniki trafiają dopiero na komputerze
-(\ref{sec:wymagania}).
+\cite{macenski_2022}.
 
-Zastosowano ROS~2 Jazzy w~kontenerze Dockera uruchomionym w~WSL~2
-(Ubuntu~24.04) na komputerze nadrzędnym (\ref{sec:komputer-siec}). Aby
+ROS~2 działa w~kontenerze Dockera w~WSL~2 (\ref{sec:komputer-siec}). Aby
 pakiety UDP z~węzłów docierały do kontenera, WSL~2 przełączono
 z~domyślnego trybu NAT na tryb lustrzany \cite{microsoft_wsl_networking},
 a~kontener uruchomiono w~trybie sieci gospodarza. W~tej konfiguracji
