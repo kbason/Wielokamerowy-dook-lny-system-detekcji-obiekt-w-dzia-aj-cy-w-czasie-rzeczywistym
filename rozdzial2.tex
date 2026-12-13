@@ -147,7 +147,6 @@ oddzielić obliczenia od obsługi sieci i~kamery
 \section{Detekcja obiektów na mikrokontrolerach}
 \label{sec:detekcja-mcu}
 % Stan: ✅ tekst (v2 skrócona, 2026-12-10).
-% ⏳ [TODO] w 2.2.5 – źródło sposobu liczenia F1 dla FOMO w Edge Impulse.
 % Do sprawdzenia w kodzie SDK Edge Impulse: jak dokładnie łączone są
 % sąsiednie komórki mapy w jeden obiekt (tu opisane ogólnie, zgodnie
 % z dokumentacją: obrys zaznaczonych komórek).
@@ -339,8 +338,9 @@ Jakość detekcji opisuje się precyzją $P$, czułością $R$ i~miarą $F_1$
 \noindent gdzie TP to detekcje poprawne, FP -- detekcje fałszywe, a~FN
 -- obiekty pominięte. Detektory prostokątów porównuje się z~oznaczeniami
 na podstawie pokrycia prostokątów (IoU, ang.~\textit{intersection over
-union}) \cite{zou_2023}. FOMO nie zwraca
-prostokątów, dlatego w~Edge Impulse ocenia się je miarą $F_1$ i~macierzą
+union}) \cite{zou_2023}. FOMO nie przewiduje rozmiaru obiektów -- prostokąt
+zwracany przez bibliotekę Edge Impulse jest tylko obrysem zaznaczonych
+komórek -- dlatego w~Edge Impulse ocenia się je miarą $F_1$ i~macierzą
 pomyłek, a~nie miarą mAP. Prostokąty z~oznaczeń są przy tym zamieniane
 na mapę komórek, z~którą porównuje się wynik modelu
 \cite{edgeimpulse_fomo,edgeimpulse_fomo_tutorial}. Dokumentacja nie opisuje dokładnie, jak
@@ -619,7 +619,8 @@ otrzymuje się średnią ważoną
                  \sum_i w_i \cos\theta_i\right) .
   \label{eq:srednia-katowa}
 \end{equation}
-Zamiast uśredniać, można też wybrać detekcję o~największej pewności.
+Zamiast uśredniać, można też wybrać jedną z~detekcji, np. o~największej
+pewności albo tę, w~której obiekt leży najbliżej osi optycznej kamery.
 Algorytm fuzji zastosowany w~systemie opisano
 w~podrozdziale~\ref{sec:kalibracja-zewn-fuzja}.
 

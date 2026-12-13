@@ -35,13 +35,16 @@ w~różnych miejscach kadru, oraz 85 zdjęć tła. Każde
 zdjęcie przetworzono tablicą LUT kamery cam3 (\ref{sec:lut}) do obrazu
 $96 \times 96$ programem w~języku Python, który powtarza obliczenia
 węzła. Model jest więc trenowany na obrazach o~tej samej geometrii, jaką
-widzi na węźle [TODO: rys. zdjęcie przed i~po LUT]. Odbicia lustrzanego
+widzi na węźle. Odbicia lustrzanego
 obrazu kamer nie korygowano -- uwzględniono je dopiero przy wyznaczaniu
 kierunku (\ref{sec:kalibracja-zewn-fuzja}). Na zdjęciach z~pojemnikiem
 zaznaczono w~Edge Impulse prostokąty obejmujące obiekt, a~zdjęcia tła
 pozostawiono bez etykiet jako przykłady negatywne.
 Zbiór podzielono automatycznie w~proporcji 80/20 na zbiór uczący
-i~testowy.
+i~testowy. Nie zawiera on zdjęć z~jasnych pomieszczeń, a~modelu nie
+douczano po wgraniu na węzły. Wpływ tego na działanie systemu opisano
+w~podrozdziale~\ref{sec:ograniczenia}.
+
 
 \subsection{Trening modelu}
 
@@ -80,20 +83,6 @@ programu (\ref{subsec:wezel-inferencja}).
   \end{tabular}
 \end{table}
 
-\subsection{Działanie modelu w~jasnym pomieszczeniu}
-
-Po wgraniu na węzły model działał wyraźnie gorzej w~jasnym
-pomieszczeniu: nie wykrywał pojemnika na środku kadru cam3, a~cam2
-zgłaszała fałszywy obiekt z~pewnością 0,96. Średnia jasność klatek
-z~węzła wynosiła tam 124, a~zdjęć ze zbioru 73 w~skali 0--255.
-Prawdopodobną przyczyną jest więc to, że zbiór zebrano wyłącznie przy
-sztucznym oświetleniu i~nie zawierał on tak jasnych scen. Pojemnik
-zajmował ok.~10 pikseli szerokości, czyli jedną--dwie komórki siatki
-FOMO, co odpowiada odległości z~zakresu zdjęć w~zbiorze. Wpływ mogło
-mieć też to, że zbiór zawiera zdjęcia JPEG, a~węzeł przetwarza obraz
-nieskompresowany.
-[TODO: czy dozbierano zdjęcia w~jasnych pomieszczeniach i~z~jakim
-wynikiem; jeśli nie -- przenieść do \ref{sec:ograniczenia}.]
 
 
 % ---------------------------------------------------------------------
@@ -173,7 +162,31 @@ jako 16-bitowe liczby stałoprzecinkowe Q9.7 w~pliku
 \texttt{lut\_camN.h}, co daje 36\,864~B pamięci flash na kamerę.
 Macierze $\mathbf{K}_{96}$ (tab.~\ref{tab:k96}) trafiły na komputer
 nadrzędny, gdzie służą do wyznaczania kierunku. Przycięcie obrazu
-zmniejsza poziomy kąt widzenia o~mniej niż $0{,}2^\circ$.
+zmniejsza poziomy kąt widzenia o~mniej niż $0{,}2^\circ$. Przykład
+obrazu przed przetworzeniem tablicą LUT i~po nim pokazano
+na rys.~\ref{fig:lut-przed-po}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[b]{0.55\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{imgs/lut_przed.png}\\[2pt]
+    a)
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.412\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{imgs/lut_po.png}\\[2pt]
+    b)
+  \end{minipage}
+  \caption{Zdjęcie ze zbioru danych (kamera cam3): a)~obraz
+    $320 \times 240$ z~aplikacji do zbierania zdjęć, b)~ten sam obraz po
+    tablicy LUT -- po korekcji dystorsji, przycięciu do poprawnych
+    pikseli i~skalowaniu do $96 \times 96$, ze zmianą proporcji z~4:3 na
+    1:1. Zdjęcia zbierano w~kolorze; w~Edge Impulse zamieniano je na
+    odcienie szarości, a~węzeł pobiera obraz w~odcieniach szarości
+    bezpośrednio z~sensora (opracowanie własne)}
+  \label{fig:lut-przed-po}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
@@ -243,9 +256,7 @@ Tick systemu FreeRTOS & 1000~Hz & rozdzielczość opóźnień 1~ms \\
 Kontrola integralności sterty & wyłączona & koszt ok.~400~ms na klatkę \\
 Optymalizacja kompilatora & \texttt{-O2}, \texttt{main.cpp}: \texttt{-O0}
 & błąd kompilatora (\ref{subsec:wezel-problemy}) \\
-% TODO: XCLK – w repo esp32cam_fomo (commit 25688aa, main.cpp) CAM_XCLK_HZ =
-% 24 MHz; sprawdzić wgrany firmware i ujednolicić z 3.2 i 5.4.
-Kamera & QVGA, odcienie szarości, XCLK 20~MHz & \ref{sec:wezel} \\
+Kamera & QVGA, odcienie szarości, XCLK 24~MHz & \ref{sec:wezel} \\
 Bufory klatek & 2, tryb \texttt{GRAB\_LATEST} & zawsze najnowsza klatka \\
 Tablica partycji & 2 partycje OTA po 3~MB & \ref{subsec:wezel-siec} \\
 \bottomrule
@@ -533,7 +544,8 @@ pakiety UDP z~węzłów docierały do kontenera, WSL~2 przełączono
 z~domyślnego trybu NAT na tryb lustrzany \cite{microsoft_wsl_networking},
 a~kontener uruchomiono w~trybie sieci gospodarza. W~tej konfiguracji
 nie działało automatyczne wykrywanie węzłów ROS~2 przez multicast,
-dlatego zastosowano serwer wykrywania Fast DDS na porcie 11811
+dlatego węzły ROS~2 zgłaszają się do serwera wykrywania Fast DDS
+(ang.~\textit{Discovery Server}) pod adresem 127.0.0.1 na porcie 11811
 \cite{ros2_docs}.
 
 \begin{figure}[!htb]

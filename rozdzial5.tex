@@ -64,7 +64,12 @@
 %   opóźnienie 668 -> 171 ms.
 %   Kroki: wyłączenie kontroli sterty, -O2 dla LUT, cache 64 kB, trwały
 %   interpreter, XCLK 20 MHz. Krok 6 (wejście z uint8) – sprawdzony,
-%   nie wszedł.
+%   nie wszedł. UWAGA: przebieg mierzony 11.11 na poprzednim module kamery
+%   i modelu MobileNetV2 0.1.
+% - Po zmianie modułu na DCX-OV5640 (3.12, model 0.35): przy XCLK 20 MHz
+%   7,89 FPS, wiek klatki 129 ms, zdjęcie -> UDP 236 ms, czekanie na klatkę
+%   17 ms (kamera hamuje pętlę) -> XCLK podniesiony do 24 MHz.
+%   ⏳ zmierzyć FPS / wiek klatki / opóźnienie przy 24 MHz (TODO 47).
 % - Budżet opóźnień węzła: 171 ms = wiek klatki 61 ms + LUT 4,5 ms
 %   + DSP 5,3 ms + sieć neuronowa 97 ms + reszta; wiek klatki ≈ 1,5 okresu
 %   kamery (GRAB_LATEST, 2 bufory). Rozkład: sieć ≈ 87%, LUT ≈ 4%.
@@ -95,5 +100,23 @@
 %   FOMO/TinyML z literatury i benchmarków Espressif – koszt, FPS,
 %   opóźnienie, dokładność kątowa.
 % - Tab.: porównanie z innymi podejściami.
-% Stan: ⏳
+% Stan: ⏳ (tekst o oświetleniu przeniesiony z 4.1 – uzupełnić wynikami testów,
+%       m.in. przypadek cam5: biały pojemnik na białym tle)
+
+\subsection{Wpływ oświetlenia}
+\label{subsec:oswietlenie}
+
+Po wgraniu na węzły model działał wyraźnie gorzej w~jasnym
+pomieszczeniu: nie wykrywał pojemnika na środku kadru cam3, a~cam2
+zgłaszała fałszywy obiekt z~pewnością 0,96. Średnia jasność klatek
+z~węzła wynosiła tam 124, a~zdjęć ze zbioru 73 w~skali 0--255.
+Prawdopodobną przyczyną jest więc to, że zbiór zebrano wyłącznie przy
+sztucznym oświetleniu i~nie zawierał on tak jasnych scen
+(\ref{sec:zbior-trening}). Pojemnik zajmował ok.~10 pikseli szerokości,
+czyli jedną--dwie komórki siatki FOMO, co odpowiada odległości z~zakresu
+zdjęć w~zbiorze. Wpływ mogło mieć też to, że zbiór zawiera zdjęcia JPEG,
+a~węzeł przetwarza obraz nieskompresowany. Modelu nie douczano.
+Uzupełnienie zbioru o~zdjęcia z~jasnych
+pomieszczeń jest jednym z~kierunków dalszego rozwoju (\ref{sec:rozwoj}).
+[TODO: wyniki testów w~różnym oświetleniu, jeśli będą.]
 

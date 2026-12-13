@@ -128,7 +128,8 @@ z~kamery klatkę o~rozdzielczości $320\times240$ pikseli w~odcieniach
 szarości. Za pomocą tablicy przekodowań LUT (ang.~\textit{Look-Up
 Table}) obraz jest jednocześnie korygowany z~dystorsji i~skalowany do
 rozmiaru wejścia modelu, czyli $96\times96$ pikseli. Model FOMO zwraca
-centroidy wykrytych obiektów wraz z~klasą i~pewnością. Wyniki, razem
+dla każdego wykrytego obiektu klasę, pewność i~prostokąt obejmujący
+zaznaczone komórki siatki, którego środek wyznacza centroid obiektu. Wyniki, razem
 ze znacznikiem czasu wykonania zdjęcia, są wysyłane w~pakiecie UDP.
 Komputer nadrzędny odbiera pakiety, przelicza położenie centroidu na
 azymut w~układzie robota, łączy detekcje pochodzące z~różnych kamer
@@ -139,7 +140,7 @@ i~publikuje wynik jako komunikat ROS~2.
   \includegraphics[width=\textwidth]{imgs/przeplyw_danych.drawio.png}
   \caption{Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym.
     Obraz nie opuszcza węzła -- przez sieć przesyłane są jedynie
-    centroidy wykrytych obiektów}
+    wyniki detekcji}
   \label{fig:przeplyw-danych}
 \end{figure}
 
@@ -278,9 +279,9 @@ W~węzłach zastosowano moduły kamer z~sensorem OV5640 \cite{omnivision_ov5640}
 Producent modułu deklaruje kąt widzenia po przekątnej $120^\circ$
 \cite{amazon_ov5640_120}. Kamera pracuje w~rozdzielczości
 QVGA ($320 \times 240$), z~sygnałem zegarowym
-XCLK o~częstotliwości 20~MHz.
-% TODO: XCLK – w repo esp32cam_fomo (commit 25688aa, main.cpp) CAM_XCLK_HZ =
-% 24 MHz; sprawdzić wgrany firmware i ujednolicić z tab. 4.x i 5.4.
+XCLK o~częstotliwości 24~MHz.
+% XCLK: 20 MHz w pomiarach z 11.11 (poprzedni moduł kamery); po zmianie na
+% OV5640 kamera ograniczała FPS (7,89 FPS), więc 3.12 podniesiono do 24 MHz.
 
 Przy wyborze kąta widzenia trzeba było pogodzić dwa przeciwstawne
 wymagania. Kamera o~mniejszym kącie ma mniejszą dystorsję i~daje więcej
@@ -298,10 +299,11 @@ w~kadrze odcinka miarki. Kąt obliczono ze wzoru
 \end{equation}
 Dla $d =$~20~cm i~$w =$~31~cm otrzymano
 $\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie.
-Producent podaje kąt widzenia po przekątnej $120^\circ$, natomiast kąt
-po przekątnej obrazu $320 \times 240$ wyznaczony z~kalibracji kamery
-(\ref{sec:kalibracja-wewn}) wynosi ok.~$97^\circ$, a~kąt pionowy
-ok.~$55^\circ$. W~pracy przyjęto wartości wyznaczone dla używanej kamery.
+Kąt po przekątnej obrazu $320 \times 240$ wyznaczony z~kalibracji kamery
+(\ref{sec:kalibracja-wewn}) wynosi ok.~$97^\circ$, czyli wyraźnie mniej
+niż deklarowane $120^\circ$. Pionowy kąt widzenia obrazu po korekcji
+dystorsji wynosi ok.~$55^\circ$ (tab.~\ref{tab:k96}). W~pracy przyjęto
+wartości wyznaczone dla używanej kamery.
 
 \subsection{Płytka węzła}
 
@@ -517,7 +519,8 @@ Model podstawy obudowy przedstawiono na rys.~\ref{fig:obudowa-render}.
 Model obudowy przygotowano jako model parametryczny w~programie
 OpenSCAD~\cite{openscad}. Do wykonania obudowy wybrano druk w~technologii
 FDM na drukarce Bambu Lab P2S~\cite{bambulab_p2s} z~filamentu PETG.
-Obudowa składa się z~dwóch części, podstawy oraz pokrywy mocowanej na śrubach.
+Obudowa składa się z~dwóch części: podstawy oraz pokrywy mocowanej na
+śrubach.
 Parametry druku zestawiono w~tab.~\ref{tab:parametry-druku}.
 
 Ścianki obudowy są na tyle cienkie, że składają się praktycznie z~samych
@@ -578,13 +581,8 @@ z~procesorem AMD Ryzen~5 3600 (6~rdzeni, 12~wątków, taktowanie bazowe
 Dockera (Docker Engine 29.10.2) w~podsystemie WSL~2
 (ang.~\textit{Windows Subsystem for Linux}) z~systemem Ubuntu~24.04.5~LTS.
 Jazzy jest wydaniem z~wydłużonym okresem wsparcia (LTS), a~Ubuntu~24.04
-jest dla niego platformą podstawową. W~sieci WSL~2
-w~trybie lustrzanym nie działało automatyczne wykrywanie węzłów ROS~2
-przez komunikaty grupowe (ang.~\textit{multicast}), dlatego węzły
-zgłaszają się do serwera wykrywania Fast DDS
-(ang.~\textit{Discovery Server}) pod adresem 127.0.0.1 na porcie 11811
-\cite{ros2_docs}. Konfigurację sieci opisano
-w~podrozdziale~\ref{sec:ros2}.
+jest dla niego platformą podstawową \cite{ros2_docs}. Konfigurację sieci
+WSL~2 i~kontenera opisano w~podrozdziale~\ref{sec:ros2}.
 Obciążenie obliczeniowe komputera jest niewielkie, ponieważ nie przetwarza
 on obrazu, a~jedynie kilka detekcji na klatkę z~każdej kamery.
 W~szczególności nie jest wykorzystywana karta graficzna -- cała inferencja
