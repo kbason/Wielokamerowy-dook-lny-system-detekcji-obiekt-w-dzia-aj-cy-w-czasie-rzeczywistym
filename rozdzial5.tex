@@ -1,150 +1,475 @@
 % =====================================================================
-% Rozdział 5 – Testy i analiza wyników (~10 str.)
-% Systematycznie: zbiór testowy, wyniki referencyjne, miary ilościowe,
-% porównanie z wersją wyjściową, odniesienie do innych rozwiązań.
+% Rozdział 5 – Testy i analiza wyników
+% Dane: pomiary z 19.12.2026 (nagrania tematów ROS 2, log pakietów UDP, log
+% węzła cam3), optymalizacja węzła z 11.11.2026, metryki Edge Impulse
+% (projekt model_docelowy). Wykresy: analiza.py i ch5.py (matplotlib).
 % =====================================================================
 \chapter{Testy i~analiza wyników}
 \label{ch:testy}
-W~rozdziale opisano metodykę i~wyniki testów: jakość detekcji,
-dokładność wyznaczania kierunku, wydajność i~opóźnienia oraz
-ograniczenia systemu na tle innych rozwiązań.
-
+W~rozdziale opisano metodykę i~wyniki testów systemu: jakość detekcji,
+dokładność wyznaczania kierunku i~fuzji oraz wydajność i~opóźnienia. Na
+końcu omówiono ograniczenia systemu i~porównano go z~innymi
+rozwiązaniami.
 
 % ---------------------------------------------------------------------
 \section{Metodyka testów}
 \label{sec:metodyka}
-% - Stanowisko testowe: JetBot z obudową, otoczenie.
-% - Scenariusze: obiekt statyczny w różnych kierunkach i odległościach,
-%   obiekt w obszarze nakładania, kilka obiektów, obrót robota, różne
-%   oświetlenie.
-% - Pomiary wydajności w firmware: średnie i maksima z bloków po
-%   50 klatek, pierwszy blok odrzucany, jedna zmiana na krok, stałe
-%   warunki.
-% - Wzorzec prawdy dla kierunków: np. znaczniki kątów na podłodze.
-% Stan: ✅ (wydajność), ⏳ (scenariusze systemowe)
 
-\textit{Plan podrozdziału (do uzupełnienia po testach):}
+\subsection{Stanowisko i~warunki}
+
+Testy wykonano na kompletnym systemie: sześć węzłów kamerowych w~obudowie
+na robocie JetBot wysyłało wyniki do komputera nadrzędnego, na którym
+działał węzeł ROS~2 (\ref{sec:ros2}). Robot stał nieruchomo na podłodze,
+a~obiektem był pojemnik opisany w~podrozdziale~\ref{sec:zbior-trening}.
+Pomiary przeprowadzono wieczorem, przy sztucznym oświetleniu. Położenie pojemnika opisywano
+azymutem w~układzie robota (\ref{sec:kalibracja-zewn-fuzja})
+i~odległością środka pojemnika od środka robota.
+
+% TODO: zdjęcie stanowiska -> imgs/stanowisko.jpg i odwołanie w tekście
+[TODO: rys. zdjęcie stanowiska z~robotem, pojemnikiem i~znacznikami
+kierunków na podłodze.]
+
+We wszystkich testach systemu używano tych samych ustawień: modelu FOMO
+z~siecią MobileNetV2 o~mnożniku szerokości 0,35 (int8), progu pewności
+0,5, zegara XCLK 24~MHz, progu asocjacji $\gamma = 20^\circ$, okna
+$T_w = 0{,}5$~s i~łączenia detekcji średnią ważoną. Odometrii nie
+podłączono.
+
+\subsection{Rejestracja danych}
+
+Każdy test zapisywano dwiema drogami. Tematy \texttt{/fomo/detections}
+i~\texttt{/fomo/objects} nagrywano narzędziem \texttt{ros2 bag}, a~osobny
+program zapisywał odebrane pakiety UDP z~czasem odbioru, bez
+zajmowania portu używanego przez węzeł ROS~2. Nagrania przetwarzano potem
+jednym skryptem w~Pythonie, więc wszystkie wyniki można odtworzyć z~tych
+samych danych.
+
+Wykonano następujące testy:
 \begin{itemize}[nosep]
-  \item stanowisko: robot z~obudową w~środku, znaczniki 24~kierunków co $15^\circ$ na okręgach o~promieniu 1~m i~2~m (2~m jest poza zakresem odległości w~zbiorze danych, 0,5--1,5~m -- test zasięgu),
-  \item wersje: firmware węzłów, model (MobileNetV2 0,35, eksport nr~7), parametry fuzji ($\gamma = 20^\circ$, $T_w = 0{,}5$~s),
-  \item rejestracja: dla każdego ustawienia nagranie tematów \texttt{/fomo/detections} i~\texttt{/fomo/objects} (ok.~5~s),
-  \item wydajność węzła: statystyki z~oprogramowania węzła (średnia i~maksimum z~bloków po 50 klatek, pierwszy blok pomijany),
-  \item miary: skuteczność wykrycia w~danym kierunku, błąd azymutu, liczba obiektów po fuzji, liczba fałszywych detekcji na minutę.
+  \item \textbf{kierunki} -- pojemnik ustawiano w~odległości 1~m, po 5~s
+        nagrania na ustawienie; seria~1 objęła sześć obszarów nakładania
+        pól widzenia ($\pm 30^\circ$, $\pm 90^\circ$, $\pm 150^\circ$),
+        a~seria~2 dwanaście kierunków co $30^\circ$,
+  \item \textbf{zasięg} -- pojemnik przesuwano co 10~cm, od 0,5~m, na osi
+        optycznej kamery cam0, a~potem cam3,
+  \item \textbf{fałszywe detekcje} -- sześć nagrań po 2~min bez pojemnika,
+        między którymi robota obracano w~miejscu o~$60^\circ$, aby każda
+        kamera zarejestrowała każdą część pomieszczenia,
+  \item \textbf{wydajność systemu} -- 10~min pracy sześciu węzłów
+        jednocześnie,
+  \item \textbf{wydajność węzła} -- statystyki wypisywane przez
+        oprogramowanie węzła cam3: średnia i~maksimum z~bloków po 50
+        klatek, z~pominięciem pierwszego bloku, który obejmuje rozruch.
 \end{itemize}
 
+\subsection{Miary}
+\label{subsec:miary}
+
+Skuteczność systemu to odsetek cykli fuzji, w~których system zgłosił
+obiekt w~odległości kątowej nie większej niż $15^\circ$ od rzeczywistego
+azymutu pojemnika. Skuteczność kamery liczono tak samo, ale jako odsetek
+klatek tej kamery i~tylko dla ustawień, w~których środek pojemnika leżał
+w~jej polu widzenia.
+
+Błąd azymutu to azymut wyznaczony przez system minus azymut rzeczywisty,
+a~więc błąd dodatni oznacza odchyłkę w~lewo. Przy nieruchomym obiekcie
+kolejne cykle dają prawie ten sam wynik, dlatego najpierw uśredniano błąd
+w~obrębie jednego ustawienia, a~dopiero z~tych średnich liczono wartość
+skuteczną (RMS, ang.~\textit{root mean square}) i~maksimum dla całej
+serii. Pojemnik ustawiano ręcznie, a~dokładności ustawienia nie mierzono
+osobno. Błąd ustawienia wchodzi więc w~skład podanych błędów: na
+odległości 1~m przesunięcie o~1,7~cm w~bok odpowiada $1^\circ$.
 
 % ---------------------------------------------------------------------
 \section{Ocena modelu i~jakość detekcji}
 \label{sec:jakosc-detekcji}
-% - Metryki Edge Impulse na zbiorze testowym: F1, precision, recall,
-%   macierz pomyłek.
-% - Zasoby: RAM (arena ok. 270 kB), flash, szacowany vs zmierzony czas
-%   inferencji na S3 (97 ms); int8 vs float32 (jeśli dostępne).
-% - Pojedyncza kamera: skuteczność od odległości, położenia w kadrze
-%   (środek vs krawędź), oświetlenia.
-% - Cały system: wykrywanie w każdym kierunku 360°, także na granicach
-%   kamer; fałszywe detekcje i pominięcia.
-% - Porównanie kamer o mniejszym i większym FOV. ❓ jeśli zrobisz.
-% - Tab.: metryki modelu.
-% - Rys.: macierz pomyłek.
-% - Rys.: skuteczność od odległości.
-% Stan: ⏳
 
-\textit{Plan podrozdziału (do uzupełnienia po testach):}
-\begin{itemize}[nosep]
-  \item metryki Edge Impulse na zbiorze testowym: $F_1$, precyzja, czułość, macierz pomyłek (z~uwagą, że losowy podział serii podobnych zdjęć zawyża wyniki),
-  \item zasoby i~czas wykonania modelu na ESP32-S3: arena, pamięć flash, DSP, klasyfikacja,
-  \item skuteczność wykrycia dla 24~kierunków i~dwóch odległości z~podziałem na kamery oraz fałszywe detekcje w~ciągu 5~min bez obiektu.
-\end{itemize}
+\subsection{Ocena modelu w~Edge Impulse}
 
+Model oceniono miarami ze wzoru~\eqref{eq:miary}, liczonymi na komórkach
+siatki FOMO. Ze zbioru danych Edge Impulse wydzielił 98~zdjęć testowych,
+a~podczas treningu dodatkowo 78~zdjęć walidacyjnych. Wyniki zestawiono
+w~tab.~\ref{tab:metryki-modelu}. W~zbiorze testowym model pominął jeden
+z~77~pojemników, a~obie fałszywe detekcje wystąpiły na zdjęciach samego
+tła. Na zbiorze walidacyjnym wersje int8 i~float32 dały identyczne
+wyniki, więc kwantyzacja nie pogorszyła tam jakości detekcji.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ocena modelu FOMO w~Edge Impulse (opracowanie własne)}
+  \label{tab:metryki-modelu}
+  \begin{tabular}{lccccccc}
+    \toprule
+    \textbf{Zbiór (wariant)} & \textbf{Zdjęcia} & TP & FP & FN
+    & $P$ & $R$ & $F_1$ \\
+    \midrule
+    Walidacyjny (int8)  & 78 & 59 & 2 & 0 & 0,967 & 1,000 & 0,983 \\
+    Testowy (float32)   & 98 & 76 & 2 & 1 & 0,974 & 0,987 & 0,981 \\
+    Testowy (int8)      & 98 & \multicolumn{6}{c}{[TODO: wynik testu int8]} \\
+    Nowe zdjęcia z~sześciu kamer (int8) & [TODO]
+    & \multicolumn{6}{c}{[TODO: zdjęcia spoza zbioru danych]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Wyniki te zawyżają rzeczywistą jakość modelu. Zbiór podzielono losowo,
+a~zdjęcia wykonywano seriami jedną kamerą, więc zdjęcia testowe są
+podobne do uczących. [TODO: wynik na nowych zdjęciach ze wszystkich kamer
+i~porównanie ze zbiorem pierwotnym.]
+
+\subsection{Zasoby modelu na węźle}
+
+Oprogramowanie węzła zajmuje 1,24~MB pamięci flash, czyli ok.~40\,\%
+partycji aplikacji, z~czego 221~kB to sześć tablic LUT. Model potrzebuje
+areny o~rozmiarze 270\,436~B, umieszczonej w~PSRAM, a~w~pamięci
+wewnętrznej podczas pracy pozostaje wolne ok.~64~kB. Wykonanie sieci trwa
+średnio 95,8~ms, a~przetwarzanie wstępne biblioteki Edge Impulse 5,3~ms.
+
+\subsection{Skuteczność w~pełnym kącie i~zasięg}
+
+Na odległości 1~m system wykrył pojemnik we wszystkich dwunastu
+kierunkach, w~każdym ze skutecznością 100\,\%. Skuteczność
+poszczególnych kamer w~serii~2 wyniosła 100\,\%, z~wyjątkiem cam1, która
+na kierunku $30^\circ$, przy krawędzi swojego kadru, wykryła pojemnik
+w~82\,\% klatek. Nie wpłynęło to na wynik systemu, bo w~tym samym czasie
+widziała go cam0. W~serii~1 najsłabszy wynik miała cam2: 56\,\% na
+kierunku $150^\circ$, gdzie obiekt widziała również cam3. Nakładanie pól
+widzenia zwiększa więc odporność systemu na pominięcia przy krawędziach
+kadru.
+
+Skuteczność w~funkcji odległości przedstawiono na rys.~\ref{fig:zasieg}.
+Kamera cam3 wykrywała pojemnik bezbłędnie do 1,5~m, a~na 1,6~m w~87\,\%
+klatek. Dla cam0 skuteczność wyniosła 96\,\% na 1,4~m i~spadła do 4\,\%
+na 1,5~m. Przejście od niemal pewnego wykrycia do jego braku zajmuje więc
+10--20~cm. W~tym miejscu pojemnik ma na obrazie $96 \times 96$ szerokość
+ok.~4--5~pikseli, czyli połowy komórki siatki. Większy zasięg cam3 można
+wiązać z~tym, że zbiór danych powstał wyłącznie z~jej zdjęć
+(\ref{sec:zbior-trening}), jednak przy jednej serii pomiarów dla każdej
+z~dwóch kamer nie da się tego rozstrzygnąć.
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: ch5.py (matplotlib) -> PDF.
+  \includegraphics[width=0.85\textwidth]{imgs/zasieg.pdf}
+  \caption{Skuteczność wykrycia pojemnika na osi optycznej kamer cam0
+    i~cam3 w~funkcji odległości. Szare tło oznacza odległości, z~których
+    wykonano zdjęcia do zbioru danych, przeliczone względem środka robota.
+    Skuteczność spada do zera na odcinku 10--20~cm (opracowanie własne)}
+  \label{fig:zasieg}
+\end{figure}
+
+\subsection{Fałszywe detekcje}
+\label{subsec:falszywe}
+
+Bez pojemnika w~otoczeniu robota sześć kamer zgłosiło łącznie średnio
+114 fałszywych detekcji na minutę, a~fałszywy obiekt pojawił się
+w~21\,\% cykli fuzji. Detekcje te nie rozłożyły się równomiernie
+(tab.~\ref{tab:falszywe}): przy jednym ustawieniu robota cam2 myliła się
+w~42\,\% klatek, a~przy kolejnym cam3 w~66\,\%, podczas gdy w~większości
+pozostałych przypadków udział ten nie przekraczał 1\,\%.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Odsetek klatek z~fałszywą detekcją dla sześciu ustawień robota
+    obracanego co $60^\circ$, bez pojemnika, po 2~min nagrania
+    (opracowanie własne)}
+  \label{tab:falszywe}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Ustawienie} & \textbf{cam0} & \textbf{cam1} & \textbf{cam2}
+    & \textbf{cam3} & \textbf{cam4} & \textbf{cam5} \\
+    \midrule
+    1 & 2,0\,\% & 2,8\,\% & 0\,\%    & 0\,\%    & 0,1\,\% & 0\,\% \\
+    2 & 0,4\,\% & 0\,\%   & 41,6\,\% & 0\,\%    & 0\,\%   & 0,3\,\% \\
+    3 & 0\,\%   & 0\,\%   & 0,1\,\%  & 66,1\,\% & 0,4\,\% & 0\,\% \\
+    4 & 0\,\%   & 0\,\%   & 0\,\%    & 0\,\%    & 0\,\%   & 1,2\,\% \\
+    5 & 8,9\,\% & 0\,\%   & 0\,\%    & 0\,\%    & 0\,\%   & 0,1\,\% \\
+    6 & 0,3\,\% & 3,3\,\% & 0,3\,\%  & 0,7\,\%  & 0\,\%   & 0\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Po przeliczeniu położeń detekcji na kierunki w~pomieszczeniu okazało się,
+że 94\,\% z~nich wskazuje to samo miejsce. Źródłem była noga sofy, którą
+model rozpoznawał jako pojemnik [TODO: rys. zrzut z~podglądu kamery]. Ten
+sam przedmiot był wykrywany bardzo często przez cam2 i~cam3, rzadko przez
+cam0 i~cam1 i~prawie wcale przez cam4 i~cam5. Wynik działania modelu
+zależy więc nie tylko od przedmiotu, lecz także od kamery i~miejsca
+w~kadrze. Potwierdza to wniosek z~poprzedniej części: ocena w~Edge Impulse,
+z~dwiema fałszywymi detekcjami na 98~zdjęciach, nie oddaje zachowania
+modelu w~nowym otoczeniu.
 
 % ---------------------------------------------------------------------
 \section{Dokładność kalibracji i~fuzji}
 \label{sec:dokladnosc-kalibracji}
-% - RMS reprojekcji wszystkich kamer (podsumowanie z
-%   \ref{sec:kalibracja-wewn}).
-% - Błąd azymutu: zmierzony vs rzeczywisty, dla wielu kierunków wokół
-%   robota.
-% - Wariant A vs B (korekcja centroidu vs obrazu) na tym samym zestawie – zwłaszcza przy krawędziach
-%   kadru.
-% - Skuteczność fuzji: obiekt w obszarze nakładania daje jeden wynik,
-%   nie dwa.
-% - Rys.: błąd azymutu w funkcji kierunku.
-% - Tab.: wariant A vs B.
-% Stan: ⏳
 
-\textit{Plan podrozdziału (do uzupełnienia po testach):}
-\begin{itemize}[nosep]
-  \item zestawienie błędów reprojekcji i~kątów widzenia kamer (tab.~\ref{tab:kalibracja} i~\ref{tab:k96}),
-  \item błąd azymutu w~funkcji kierunku (wykres) wraz z~niepewnością pomiaru HFOV,
-  \item sprawdzenie kątów $\psi_k$ kamer na zmontowanym robocie (średni błąd azymutu każdej kamery),
-  \item fuzja w~obszarach nakładania: jeden obiekt zamiast dwóch; porównanie łączenia przez średnią i~przez kamerę z~obiektem najbliżej środka kadru.
-\end{itemize}
+\subsection{Błąd azymutu}
 
+Błąd reprojekcji wszystkich kamer nie przekracza 0,35~piksela obrazu
+$320 \times 240$ (tab.~\ref{tab:kalibracja}), co w~środku kadru odpowiada
+mniej niż $0{,}1^\circ$. Większe znaczenie ma dokładność pomiaru
+poziomego kąta widzenia, do którego dopasowano ogniskową: pomyłka
+o~$1^\circ$ zmieniłaby kierunek przy krawędzi kadru o~$0{,}5^\circ$.
+Oba te błędy są jednak małe w~porównaniu z~rozmiarem komórki siatki
+FOMO.
+
+Błąd azymutu całego systemu przedstawiono na
+rys.~\ref{fig:blad-azymutu}. W~serii~2, obejmującej dwanaście kierunków,
+jego wartość skuteczna wyniosła $2{,}4^\circ$, a~największa
+$4{,}6^\circ$. Wymaganie błędu rzędu kilku stopni
+(\ref{sec:wymagania}) zostało spełnione.
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: ch5.py (matplotlib) -> PDF.
+  \includegraphics[width=0.85\textwidth]{imgs/blad_azymutu.pdf}
+  \caption{Błąd azymutu po fuzji dla obiektu w~odległości 1~m. Szare
+    pasy oznaczają obszary nakładania pól widzenia sąsiednich kamer.
+    Błąd nie przekracza $5^\circ$ (opracowanie własne)}
+  \label{fig:blad-azymutu}
+\end{figure}
+
+Głównym źródłem błędu pojedynczej kamery jest siatka FOMO. W~28 z~30
+przypadków, w~których kamera widziała pojemnik, wyznaczony przez nią
+kierunek odpowiadał dokładnie środkowi jednej z~komórek siatki. Kierunek
+zmienia się zatem skokami o~$5$--$7^\circ$ (\ref{sec:rozmieszczenie}),
+a~obiekt stojący między środkami komórek jest przypisywany do jednego
+z~nich.
+
+Drugim źródłem jest ręczne ustawianie pojemnika. W~obszarach nakładania
+błąd tych samych sześciu kierunków różnił się między seriami nawet
+o~$5{,}8^\circ$. Dla kierunków $-30^\circ$ i~$-150^\circ$ w~serii~2 obie
+kamery wskazywały odchyłkę w~tę samą stronę. Jeśli kąty kamer są
+poprawne, pojemnik stał tam ok.~$2$--$5^\circ$ od zakładanego kierunku,
+czyli 4--8~cm obok niego. Z~podrozdziału~\ref{sec:rozmieszczenie} wynika,
+że kierunek powinien być wyznaczany najdokładniej w~obszarach nakładania.
+Pomiary tego nie potwierdziły: w~serii~2 błąd RMS wyniósł tam
+$2{,}9^\circ$, a~na osiach kamer $1{,}7^\circ$. Przy takiej dokładności
+ustawienia obiektu testy nie pozwalają jednak tej zależności sprawdzić.
+
+Z~tych samych powodów wyniki potwierdzają przyjęte kąty $\psi_k$ osi
+kamer tylko w~przybliżeniu. Żadna kamera nie wykazała odchyłki większej,
+niż tłumaczą siatka FOMO i~ustawienie pojemnika, ale przekręcenia kamery
+o~$1$--$2^\circ$ nie dałoby się w~tym teście zauważyć.
+
+\subsection{Fuzja w~obszarach nakładania}
+
+W~obszarach nakładania zarejestrowano w~obu seriach 600~cykli fuzji.
+W~562 z~nich pojemnik widziały jednocześnie dwie kamery i~za każdym razem
+powstał jeden obiekt. W~pozostałych 38 cyklach widziała go jedna kamera.
+Azymuty z~dwóch kamer różniły się o~najwyżej $6{,}2^\circ$, więc próg
+asocjacji $\gamma = 20^\circ$ miał duży zapas.
+
+Fuzja zmniejsza też błąd kierunku. W~obszarach nakładania azymut
+z~pojedynczej kamery miał błąd RMS $2{,}5^\circ$ w~serii~1
+i~$3{,}5^\circ$ w~serii~2, a~azymut po fuzji odpowiednio $1{,}1^\circ$
+i~$2{,}9^\circ$. Obiekt leżący między dwiema kamerami jest
+widziany przez nie po przeciwnych stronach kadru, więc błędy wynikające
+z~paralaksy i~zaokrąglenia do środka komórki częściowo się znoszą.
+
+Porównano także dwa sposoby łączenia detekcji opisane
+w~podrozdziale~\ref{sec:kalibracja-zewn-fuzja}. Średnia ważona dała błąd
+RMS $1{,}3^\circ$ w~serii~1 i~$2{,}8^\circ$ w~serii~2, a~wybór kamery,
+w~której obiekt leży najbliżej środka kadru, odpowiednio $1{,}5^\circ$
+i~$1{,}8^\circ$ (liczono tylko cykle, w~których obiekt widziały dwie
+kamery). Żaden ze sposobów nie był lepszy w~obu seriach,
+więc pozostawiono średnią.
 
 % ---------------------------------------------------------------------
 \section{Wydajność i~opóźnienia}
 \label{sec:wydajnosc}
-% - Przepustowość (FPS) a opóźnienie (od zdjęcia do wyniku) – to nie to
-%   samo.
-% - Przebieg optymalizacji węzła (porównanie z wersją wyjściową):
-%   1,8 -> 6,64 -> 7,08 -> 8,11 -> 9,13 -> 8,91 FPS;
-%   opóźnienie 668 -> 171 ms.
-%   Kroki: wyłączenie kontroli sterty, -O2 dla LUT, cache 64 kB, trwały
-%   interpreter, XCLK 20 MHz. Krok 6 (wejście z uint8) – sprawdzony,
-%   nie wszedł. UWAGA: przebieg mierzony 11.11 na poprzednim module kamery
-%   i modelu MobileNetV2 0.1.
-% - Po zmianie modułu na DCX-OV5640 (3.12, model 0.35): przy XCLK 20 MHz
-%   7,89 FPS, wiek klatki 129 ms, zdjęcie -> UDP 236 ms, czekanie na klatkę
-%   17 ms (kamera hamuje pętlę) -> XCLK podniesiony do 24 MHz.
-%   ⏳ zmierzyć FPS / wiek klatki / opóźnienie przy 24 MHz (TODO 47).
-% - Budżet opóźnień węzła: 171 ms = wiek klatki 61 ms + LUT 4,5 ms
-%   + DSP 5,3 ms + sieć neuronowa 97 ms + reszta; wiek klatki ≈ 1,5 okresu
-%   kamery (GRAB_LATEST, 2 bufory). Rozkład: sieć ≈ 87%, LUT ≈ 4%.
-% - Część po stronie komputera: transmisja Wi-Fi, odbiór, fuzja,
-%   publikacja ROS 2. ⏳
-% - Cały system: 6 węzłów naraz – FPS, opóźnienie end-to-end
-%   (zdjęcie -> komunikat ROS 2), utrata pakietów UDP. ⏳
-% - Znaczenie dla robota: przy obrocie 30°/s opóźnienie 171 ms ≈ 5° błędu
-%   kierunku (rząd jednej komórki FOMO) – stąd znacznik czasu zdjęcia.
-% - Tab.: przebieg optymalizacji.
-% - Rys.: FPS i opóźnienie po krokach.
-% - Rys.: oś czasu jednej klatki (Gantt).
-% Stan: ✅ (węzeł), ⏳ (system)
 
-\textit{Plan podrozdziału (do uzupełnienia po testach):}
-\begin{itemize}[nosep]
-  \item przebieg optymalizacji węzła: 1,8 $\rightarrow$ 8,91~klatki na sekundę, opóźnienie 668 $\rightarrow$ 171~ms (poprzedni moduł kamery, model 0,1),
-  \item wydajność z~kamerą OV5640 i~modelem 0,35: XCLK 20~MHz (7,89~klatki na sekundę, wiek klatki 129~ms) i~24~MHz,
-  \item sześć węzłów jednocześnie przez 10--15~min: liczba klatek na sekundę, utrata pakietów, rozrzut odstępów między pakietami,
-  \item opóźnienie po stronie komputera oraz od zdarzenia do komunikatu ROS~2 (nagranie w~zwolnionym tempie) i~jego znaczenie dla robota (błąd kierunku przy obrocie).
-\end{itemize}
+Wydajność opisują dwie różne wielkości. Liczba klatek na sekundę mówi,
+jak często system dostarcza nowy wynik, a~opóźnienie -- jak stara jest
+informacja w~chwili jej udostępnienia. Zwiększenie pierwszej nie musi
+zmniejszać drugiego.
 
+\subsection{Optymalizacja oprogramowania węzła}
+\label{subsec:optymalizacja}
+
+Oprogramowanie węzła przyspieszano stopniowo, wprowadzając w~każdym kroku
+jedną zmianę i~powtarzając pomiar (tab.~\ref{tab:optymalizacja}).
+Pomiary te wykonano na wcześniejszej wersji węzła, z~sensorem OV2640
+i~modelem FOMO o~mnożniku szerokości 0,1, więc pokazują skutek
+kolejnych zmian, a~nie wydajność systemu końcowego.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Przebieg optymalizacji oprogramowania węzła na wcześniejszej
+    wersji kamery i~modelu; średnie z~bloków po 50~klatek, czasy w~ms.
+    Opóźnienie liczono od wykonania zdjęcia do wysłania pakietu UDP
+    (opracowanie własne)}
+  \label{tab:optymalizacja}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xccccc}
+    \toprule
+    \textbf{Wprowadzona zmiana} & \textbf{Klatki/s} & \textbf{LUT}
+    & \textbf{Sieć} & \textbf{Wiek klatki} & \textbf{Opóźnienie} \\
+    \midrule
+    Wersja wyjściowa                       & 1,80 & 8,1 & 111,2 & 116,6 & 668 \\
+    Wyłączona kontrola sterty              & 6,64 & 8,2 & 110,5 & 126   & 271 \\
+    Pętle po pikselach z~optymalizacją \texttt{-O2} & 7,08 & 4,9 & 110,5 & 126 & 267 \\
+    Pamięć podręczna danych 64~kB, linia 64~B & 8,11 & 4,4 & 96,5 & 127 & 249 \\
+    Interpreter i~arena tworzone raz       & 9,13 & 4,4 & 96,2 & 123    & 232 \\
+    XCLK 20~MHz zamiast 10~MHz             & 8,91 & 4,5 & 97,4 & 61     & 171 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Największy zysk dało wyłączenie diagnostycznej kontroli sterty, która
+przy 8~MB PSRAM zajmowała ok.~400~ms na klatkę. Większa pamięć podręczna
+skróciła wykonanie sieci o~13\,\%, co pokazuje, że ogranicza je dostęp do
+areny w~PSRAM. Ostatni krok nieznacznie zmniejszył liczbę klatek na
+sekundę, ale skrócił opóźnienie o~61~ms, ponieważ kamera dostarczała nowe
+klatki częściej. Korekcja dystorsji tablicą LUT zajmuje ok.~4,5~ms, czyli
+ok.~4\,\% czasu pętli.
+
+\subsection{Opóźnienie systemu końcowego}
+
+W~systemie końcowym, z~sensorem OV5640 i~modelem o~mnożniku 0,35, od
+wykonania zdjęcia do wysłania pakietu mija średnio 252~ms, a~najwyżej
+311~ms (tab.~\ref{tab:czasy-wezla}). Ponad połowę tego czasu stanowi wiek
+klatki. Z~różnic znaczników czasu wynika, że kamera rozpoczyna nową
+klatkę co ok.~95~ms, a~program pobiera ją dopiero po całkowitym
+zapisaniu do bufora i~zakończeniu obliczeń na poprzedniej. Średni wiek
+klatki, 144~ms, odpowiada ok.~1,5~okresu pracy kamery.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Czasy przetwarzania jednej klatki w~węźle cam3 systemu
+    końcowego, siedem bloków po 50~klatek (opracowanie własne)}
+  \label{tab:czasy-wezla}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Etap} & \textbf{Średnio [ms]} & \textbf{Maks. [ms]} \\
+    \midrule
+    Wiek klatki w~chwili pobrania          & 143,9 & 202,4 \\
+    Korekcja dystorsji i~zmiana rozmiaru (LUT) & 4,4 & 4,8 \\
+    Przygotowanie wejścia modelu           & 1,2   & 1,6 \\
+    Przetwarzanie wstępne Edge Impulse     & 5,3   & 5,7 \\
+    Wykonanie sieci neuronowej             & 95,8  & 97,1 \\
+    Wysłanie pakietu UDP i~podgląd         & 0,4   & 0,7 \\
+    \midrule
+    Od zdjęcia do wysłania pakietu         & 251,7 & 310,7 \\
+    Okres pętli                            & 113,1 & 189,0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Przy zegarze XCLK 20~MHz ten sam sensor ograniczał pracę węzła do
+7,89~klatki na sekundę, dlatego częstotliwość zwiększono do 24~MHz.
+Liczba klatek wzrosła do 8,84 na sekundę, ale opóźnienie się nie
+zmniejszyło: przy 20~MHz wynosiło 236~ms.
+
+Opóźnienie całego systemu, od wykonania zdjęcia do publikacji wyniku
+fuzji, oszacowano jako sumę niezależnie zmierzonych składników
+(rys.~\ref{fig:budzet}). Do 252~ms na węźle dochodzi przesłanie pakietu
+przez Wi-Fi, ok.~1,5~ms (połowa średniego czasu odpowiedzi na polecenie
+\texttt{ping}, 3~ms dla 100~prób), oraz 50~ms po stronie komputera.
+Prawie cały ten ostatni składnik to oczekiwanie na najbliższy cykl fuzji,
+wykonywanej co 100~ms: surowe detekcje są publikowane już średnio 2,9~ms
+po odebraniu pakietu. Suma wynosi ok.~304~ms. Wymaganie opóźnienia rzędu
+kilkuset milisekund (\ref{sec:wymagania}) jest spełnione.
+
+\begin{figure}[htbp]
+  \centering
+  % Źródło rysunku: ch5.py (matplotlib) -> PDF.
+  \includegraphics[width=0.85\textwidth]{imgs/budzet_opoznien.pdf}
+  \caption{Składniki średniego opóźnienia od wykonania zdjęcia do
+    publikacji obiektu w~ROS~2. Przesłanie pakietu przez Wi-Fi
+    (ok.~1,5~ms) pominięto. Prawie połowę opóźnienia stanowi wiek
+    klatki (opracowanie własne)}
+  \label{fig:budzet}
+\end{figure}
+
+Z~pomiarów wyznaczono też najmniejsze opóźnienie od zdjęcia do odbioru
+pakietu, potrzebne we wzorze~\eqref{eq:przesuniecie-zegara}. Wynosi ono
+ok.~0,17~s, więc przyjęta wartość $\tau_{\min} = 0{,}15$~s zaniża
+opóźnienie o~ok.~20~ms. Błąd ten jest wspólny dla wszystkich kamer i~nie
+wpływa na fuzję.
+
+\subsection{Praca sześciu węzłów jednocześnie}
+
+Wyniki dziesięciominutowego testu zestawiono
+w~tab.~\ref{tab:wydajnosc-system}. Pięć węzłów dostarczało 9,06~klatki na
+sekundę, a~cam3 8,78, czyli w~zakresie 5--10~klatek przyjętym
+w~wymaganiach. Z~32\,449 wysłanych pakietów utracono sześć (0,02\,\%),
+a~żaden węzeł nie uruchomił się ponownie.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wydajność sześciu węzłów pracujących jednocześnie przez 10~min
+    (opracowanie własne)}
+  \label{tab:wydajnosc-system}
+  \begin{tabular}{lccccc}
+    \toprule
+    & & \textbf{Utracone}
+    & \multicolumn{3}{c}{\textbf{Odstęp między pakietami [ms]}} \\
+    \cmidrule(l){4-6}
+    \textbf{Kamera} & \textbf{Klatki/s} & \textbf{pakiety}
+    & średni & 95.~percentyl & maks. \\
+    \midrule
+    cam0 & 9,06 & 3 & 110,4 & 114,7 & 328,6 \\
+    cam1 & 9,06 & 1 & 110,3 & 114,8 & 542,0 \\
+    cam2 & 9,06 & 0 & 110,4 & 114,7 & 400,2 \\
+    cam3 & 8,78 & 1 & 113,9 & 167,3 & 328,6 \\
+    cam4 & 9,06 & 0 & 110,4 & 114,8 & 262,5 \\
+    cam5 & 9,06 & 1 & 110,4 & 118,4 & 389,4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Odstępy między pakietami były równomierne. Dłuższe przerwy zdarzały się
+pojedynczo: 11~razy odstęp przekroczył 300~ms, w~tym raz okno
+$T_w = 0{,}5$~s. W~takiej sytuacji detekcje danej kamery na chwilę
+znikają z~wyniku fuzji, a~pozostałe kamery działają dalej.
+
+Opóźnienie ma znaczenie, gdy robot się obraca. Przy prędkości obrotu
+$30^\circ$/s w~ciągu 304~ms robot obróci się o~ok.~$9^\circ$, czyli
+o~więcej niż jedna komórka siatki FOMO. Dlatego każdy wynik ma znacznik
+czasu wykonania zdjęcia, który pozwala skorygować kierunek na podstawie
+odometrii wzorem~\eqref{eq:kompensacja-obrotu}.
 
 % ---------------------------------------------------------------------
 \section{Ograniczenia i~porównanie z~innymi rozwiązaniami}
 \label{sec:ograniczenia}
-% - Fałszywe detekcje (podobne obiekty, odbicia); wpływ oświetlenia.
-% - Błąd kierunku przy ruchu robota – wpływ opóźnienia, skuteczność
-%   kompensacji z odometrii.
-% - Ograniczenia 96x96: małe/odległe obiekty, dokładność kątowa ≈ komórka
-%   FOMO.
-% - Ograniczenia Wi-Fi: zmienne opóźnienie, zakłócenia; pojedyncze błędy
-%   sterownika kamery (EV-VSYNC-OVF), sendto() errno=12 przy starcie.
-% - Porównanie z innymi rozwiązaniami (odniesienie do stanu wiedzy):
-%   LiDAR, kamera 360°, kilka kamer na jednym komputerze; wyniki
-%   FOMO/TinyML z literatury i benchmarków Espressif – koszt, FPS,
-%   opóźnienie, dokładność kątowa.
-% - Tab.: porównanie z innymi podejściami.
-% Stan: ⏳ (tekst o oświetleniu przeniesiony z 4.1 – uzupełnić wynikami testów,
-%       m.in. przypadek cam5: biały pojemnik na białym tle)
 
-\textit{Plan podrozdziału (do uzupełnienia po testach):}
-\begin{itemize}[nosep]
-  \item fałszywe detekcje i~pominięcia, m.in. biały pojemnik na białym tle (cam5),
-  \item ograniczenia wynikające z~rozdzielczości $96 \times 96$, siatki FOMO i~sieci Wi-Fi (zmienne opóźnienie, utrata pakietów),
-  \item porównanie z~innymi rozwiązaniami (tabela): skaner laserowy, kamera $360^\circ$, kilka kamer podłączonych do jednego komputera.
-\end{itemize}
+\subsection{Próg pewności a~fałszywe detekcje}
+
+Najważniejszym ograniczeniem systemu są fałszywe detekcje
+(\ref{subsec:falszywe}). Najprostszym sposobem ich ograniczenia jest
+podniesienie progu pewności. Jego skutek obliczono na tych samych
+nagraniach, odrzucając detekcje poniżej kolejnych progów
+(tab.~\ref{tab:prog}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wpływ progu pewności na liczbę fałszywych detekcji
+    i~skuteczność kamer. Kolumna ,,1~m'' to średnia z~ustawień serii~2,
+    a~kolumny ,,0,5--1,5~m'' to średnie z~testu zasięgu (opracowanie
+    własne)}
+  \label{tab:prog}
+  \begin{tabular}{ccccc}
+    \toprule
+    & \textbf{Fałszywe detekcje} & \multicolumn{3}{c}{\textbf{Skuteczność}} \\
+    \cmidrule(l){3-5}
+    \textbf{Próg} & \textbf{na minutę} & 1~m & cam0, 0,5--1,5~m
+    & cam3, 0,5--1,5~m \\
+    \midrule
+    0,5 & 114 & 99,0\,\% & 90,9\,\% & 100,0\,\% \\
+    0,6 & 77  & 98,1\,\% & 89,1\,\% & 99,8\,\% \\
+    0,7 & 45  & 95,5\,\% & 84,4\,\% & 96,7\,\% \\
+    0,8 & 27  & 92,8\,\% & 79,0\,\% & 94,0\,\% \\
+    0,9 & 9,5 & 86,6\,\% & 70,9\,\% & 88,6\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Próg 0,7 zmniejsza liczbę fałszywych detekcji o~ok.~60\,\% przy niewielkim
+spadku skuteczności na odległości 1~m, ale skraca zasięg. Żaden próg nie
+usuwa problemu, bo część fałszywych detekcji ma pewność powyżej 0,9,
+tak jak detekcje pojemnika. Skuteczniejsze byłoby uzupełnienie zbioru
+danych o~zdjęcia przedmiotów, które model myli z~pojemnikiem, wykonane
+wszystkimi kamerami.
 
 \subsection{Wpływ oświetlenia}
 \label{subsec:oswietlenie}
@@ -154,10 +479,87 @@ pomieszczeniu: nie wykrywał pojemnika na środku kadru cam3, a~cam2
 zgłaszała fałszywy obiekt z~pewnością 0,96. Średnia jasność klatek
 z~węzła wynosiła tam 124, a~zdjęć ze zbioru 73 w~skali 0--255.
 Prawdopodobną przyczyną jest brak tak jasnych scen w~zbiorze, zebranym
-wyłącznie przy sztucznym oświetleniu (\ref{sec:zbior-trening}). Pojemnik zajmował ok.~10 pikseli szerokości,
-czyli jedną--dwie komórki siatki FOMO, co odpowiada odległości z~zakresu
-zdjęć w~zbiorze. Wpływ mogło mieć też to, że zbiór zawiera zdjęcia JPEG,
-a~węzeł przetwarza obraz nieskompresowany. Douczenie modelu na zdjęciach z~jasnych pomieszczeń jest jednym
-z~kierunków dalszego rozwoju (\ref{sec:rozwoj}). [TODO: testy w~różnym
-oświetleniu.]
+wyłącznie przy sztucznym oświetleniu (\ref{sec:zbior-trening}). Pojemnik
+zajmował ok.~10 pikseli szerokości, czyli jedną--dwie komórki siatki
+FOMO, co odpowiada odległości, na której przy sztucznym oświetleniu był
+wykrywany bezbłędnie. Wpływ mogło mieć też to, że zbiór zawiera zdjęcia
+JPEG, a~węzeł przetwarza obraz nieskompresowany. Douczenie modelu na
+zdjęciach z~jasnych pomieszczeń jest jednym z~kierunków dalszego rozwoju
+(\ref{sec:rozwoj}). [TODO: skuteczność na osiach sześciu kamer,
+1~m, przy świetle dziennym i~porównanie z~wynikiem 100\,\% przy świetle
+sztucznym.]
 
+\subsection{Pozostałe ograniczenia}
+
+\begin{itemize}[nosep]
+  \item \textbf{Zasięg.} Pojemnik o~średnicy 10~cm jest wykrywany do
+        ok.~1,4--1,6~m. Zasięg ogranicza rozdzielczość wejścia modelu,
+        której zwiększenie wydłużyłoby wykonanie sieci i~wymagało większej
+        areny.
+  \item \textbf{Dokładność kierunku.} Ogranicza ją rozmiar komórki
+        siatki, a~nie kalibracja kamer. Odległości obiektu system nie
+        podaje.
+  \item \textbf{Ruch robota.} Wszystkie testy wykonano na nieruchomym
+        robocie. Kompensacji obrotu nie sprawdzono, bo odometrii nie
+        podłączono.
+  \item \textbf{Jedna klasa obiektów.} Zachowania modelu przy kilku
+        klasach i~kilku obiektach jednocześnie nie badano.
+  \item \textbf{Zależność od sieci.} W~teście utrata pakietów była
+        znikoma, ale zachowania systemu przy dużym obciążeniu sieci Wi-Fi
+        nie badano.
+\end{itemize}
+
+\subsection{Porównanie z~innymi rozwiązaniami}
+
+W~tab.~\ref{tab:porownanie} zestawiono system z~trzema innymi sposobami
+obserwacji otoczenia robota. Rozwiązania te służą do różnych zadań,
+dlatego porównano ich budowę i~rodzaj wyniku, a~podane liczby nie są
+bezpośrednio porównywalne.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Porównanie z~innymi rozwiązaniami obejmującymi $360^\circ$
+    wokół robota (opracowanie własne na podstawie
+    \cite{slamtec_a1,protasov_2021,lee_2024})}
+  \label{tab:porownanie}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}
+    >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X
+    >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    & \textbf{Opracowany system} & \textbf{Skaner laserowy RPLIDAR~A1}
+    & \textbf{HermesBot} & \textbf{Panopticus} \\
+    \midrule
+    Czujniki & 6~kamer OV5640 & obrotowy dalmierz laserowy & 6~kamer
+      & kamera $360^\circ$ \\
+    Obliczenia & 6~$\times$ ESP32-S3, fuzja na komputerze
+      & bez sieci neuronowej & Jetson AGX Xavier & Jetson AGX Orin \\
+    Wynik & kierunek i~klasa obiektu & odległości w~płaszczyźnie skanowania,
+      bez klasy & położenie osób na obrazach & prostopadłościany 3D, 6~klas \\
+    Szybkość & 9~klatek/s, opóźnienie ok.~0,3~s & 5,5~obrotu/s (typowo)
+      & 168~ms na zestaw obrazów z~sześciu kamer
+      & 33~ms na klatkę (założony limit) \\
+    Zasięg & 1,4--1,6~m (pojemnik 10~cm) & 12~m & -- & -- \\
+    Rozdzielczość kątowa & 5--7$^\circ$ & $\leq 1^\circ$ & -- & -- \\
+    Koszt & [TODO: koszt węzła i~całego systemu] & [TODO: cena]
+      & -- & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Skaner laserowy ma wielokrotnie większy zasięg i~dokładniej wyznacza
+kierunek, ale nie rozpoznaje obiektów \cite{slamtec_a1}. W~robocie
+HermesBot sześć kamer, podobnie jak w~pracy, obejmuje pełny kąt, lecz
+wszystkie obrazy przetwarza jeden moduł z~procesorem graficznym. Detekcja
+osób na sześciu obrazach zajmuje mu średnio 168~ms, a~wstępne odrzucanie
+obrazów bez osób skraca ten czas do 127~ms, gdy żadna kamera nikogo nie
+widzi \cite{protasov_2021}. System Panopticus wyznacza położenie obiektów
+w~przestrzeni na podstawie obrazu z~jednej kamery $360^\circ$, również na
+module z~procesorem graficznym \cite{lee_2024}.
+
+Opracowany system jest od nich prostszy i~ma mniejsze możliwości:
+rozpoznaje jedną klasę, z~małej odległości i~z~niewielką dokładnością
+kątową. Jego zaletą jest podział obliczeń. Każda kamera sama przetwarza
+obraz, więc dołożenie kolejnej nie wydłuża przetwarzania w~pozostałych,
+komputer otrzymuje tylko kilkadziesiąt bajtów na klatkę, a~brak pakietów
+z~jednego węzła nie wstrzymuje fuzji wyników z~pozostałych.

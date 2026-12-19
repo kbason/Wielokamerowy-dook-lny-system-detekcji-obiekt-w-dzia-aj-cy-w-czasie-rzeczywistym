@@ -1,62 +1,102 @@
 % =====================================================================
-% Rozdział 6 – Podsumowanie (~2 str.)
-% Nie streszczenie i nie parafraza celu: konkretne wyniki, co się nie
-% udało, kierunki rozwoju.
+% Rozdział 6 – Podsumowanie
+% Liczby z rozdziału 5 (pomiary z 19.12.2026).
 % =====================================================================
 \chapter{Podsumowanie}
 \label{ch:podsumowanie}
-Rozdział podsumowuje pracę. Zestawiono w~nim wnioski z~realizacji
-systemu i~wyników testów oraz wskazano kierunki jego dalszego
-rozwoju.
-
+W~rozdziale zebrano wnioski z~budowy i~testów systemu, wskazano, czego
+nie udało się osiągnąć, i~zaproponowano kierunki dalszego rozwoju.
 
 % ---------------------------------------------------------------------
 \section{Wnioski}
 \label{sec:wnioski}
-% - Konkretne wyniki przy każdym celu szczegółowym z \ref{sec:cel-zakres}.
-% - Najważniejsze liczby: ok. 9 FPS na kamerę, 171 ms od zdjęcia do UDP,
-%   dokładność azymutu, skuteczność detekcji.
-% - Co się nie udało / czego nie zrealizowano i dlaczego.
-% Stan: ⏳ (na koniec)
 
-\textit{Plan podrozdziału (do uzupełnienia po testach):}
+Zbudowano działający system, który wykrywa obiekt w~pełnym kącie
+$360^\circ$ wokół robota i~publikuje jego kierunek w~ROS~2. Pojemnik
+w~odległości 1~m został wykryty we wszystkich dwunastu sprawdzonych
+kierunkach. Kierunek wyznaczano z~błędem RMS $2{,}4^\circ$ i~największym
+błędem $4{,}6^\circ$. Sześć węzłów pracujących jednocześnie dostarczało
+8,8--9,1~klatki na sekundę, a~opóźnienie od wykonania zdjęcia do publikacji
+wyniku oszacowano na ok.~0,3~s. Wymagania dotyczące częstotliwości,
+opóźnienia i~dokładności (\ref{sec:wymagania}) zostały więc spełnione.
+
+Testy pokazały też, co w~praktyce ogranicza możliwości systemu:
 \begin{itemize}[nosep]
-  \item wyniki przy każdym zadaniu z~podrozdziału~\ref{sec:cel-zakres}, z~konkretnymi liczbami (liczba klatek na sekundę, opóźnienie, błąd azymutu, skuteczność detekcji),
-  \item czego nie zrealizowano i~dlaczego.
+  \item \textbf{Dokładność kierunku ogranicza siatka FOMO, a~nie
+        kalibracja kamer.} Kierunek zmienia się skokami o~$5$--$7^\circ$,
+        odpowiadającymi jednej komórce siatki. W~obszarach nakładania
+        pól widzenia fuzja zmniejszyła błąd względem pojedynczej kamery
+        i~za każdym razem połączyła dwie detekcje w~jeden obiekt.
+  \item \textbf{Największą część opóźnienia wnosi kamera, a~nie sieć
+        neuronowa ani Wi-Fi.} Wiek klatki wynosi średnio 144~ms z~ok.~304~ms,
+        wykonanie sieci 96~ms, a~przesłanie pakietu ok.~1,5~ms.
+        Przetwarzanie obrazu na węzłach sprawiło, że łączność
+        bezprzewodowa nie była wąskim gardłem.
+  \item \textbf{Jakość detekcji ogranicza zbiór danych.} Model uzyskał
+        w~Edge Impulse miarę $F_1$ równą 0,98, a~mimo to w~nowym otoczeniu
+        fałszywy obiekt pojawiał się w~21\,\% cykli fuzji. Prawie
+        wszystkie te detekcje wywołał jeden przedmiot. Ocena na zdjęciach
+        podobnych do uczących nie wystarcza więc do przewidzenia, jak
+        model zachowa się w~rzeczywistym użyciu.
 \end{itemize}
 
+W~oprogramowaniu węzła największe znaczenie miały zmiany niezwiązane
+z~samym modelem: wyłączenie diagnostycznej kontroli pamięci, większa
+pamięć podręczna i~jednorazowe tworzenie interpretera. Na wcześniejszej
+wersji węzła optymalizacja zwiększyła liczbę klatek na sekundę z~1,8 do
+8,9. Korekcja dystorsji tablicą LUT, połączona ze skalowaniem obrazu,
+zajmuje tylko 4,4~ms na klatkę.
+
+Nie wszystkie założenia udało się zrealizować w~pełni:
+\begin{itemize}[nosep]
+  \item Położenie i~orientację kamer na robocie przyjęto z~projektu
+        obudowy, a~nie wyznaczono osobną kalibracją. Testy potwierdziły je
+        z~dokładnością kilku stopni.
+  \item Kompensacja obrotu robota jest zaimplementowana, ale nie została
+        sprawdzona, ponieważ odometrii nie podłączono. Wszystkie testy
+        wykonano na nieruchomym robocie.
+  \item Zasięg wykrywania pojemnika o~średnicy 10~cm wynosi tylko
+        ok.~1,4--1,6~m.
+  \item Model działał wyraźnie gorzej w~jasnym pomieszczeniu
+        (\ref{subsec:oswietlenie}) [TODO: skuteczność przy świetle
+        dziennym].
+\end{itemize}
+
+Tanie mikrokontrolery z~kamerami pozwalają zatem zbudować dookólny system
+detekcji działający w~czasie rzeczywistym, ale w~obecnej postaci nadaje
+się on do wykrywania jednego, znanego obiektu z~niewielkiej odległości
+i~w~otoczeniu zbliżonym do tego, w~którym zebrano zbiór danych.
 
 % ---------------------------------------------------------------------
 \section{Kierunki dalszego rozwoju}
 \label{sec:rozwoj}
-% - Profil czasu warstw sieci (przygotowany, niewykonany) – dlaczego sieć
-%   wolniejsza niż w benchmarkach Espressif.
-% - Runtime esp-tflite-micro zamiast TFLite Micro z Edge Impulse.
-% - Kod DSP poza -O0.
-% - Przygotowanie klatki na drugim rdzeniu (równoległość z inferencją);
-%   dwie instancje modelu na dwóch rdzeniach.
-% - Wejście modelu bezpośrednio z uint8 (krok 6).
-% - Uzupełnienie zbioru o zdjęcia z jasnych pomieszczeń i ponowny trening
-%   (\ref{subsec:oswietlenie}).
-% - Więcej klas obiektów, szacowanie odległości, śledzenie obiektów
-%   w czasie.
-% Stan: ✅ tekst (wersja robocza 13.12)
 
-Najwięcej czasu w~pętli węzła zajmuje wykonanie sieci neuronowej
-(\ref{sec:wydajnosc}), dlatego dalsze przyspieszenie węzła powinno zacząć się
-od zmierzenia czasu poszczególnych warstw sieci. Pozwoliłoby to sprawdzić,
-czy czas wykonania sieci da się zbliżyć do wyników podawanych przez
-producenta biblioteki ESP-NN, które dotyczą jednak innego modelu. Można też zastąpić środowisko TensorFlow Lite Micro
-dołączane przez Edge Impulse wersją przygotowaną przez firmę Espressif,
-kompilować kod przetwarzania wstępnego z~optymalizacją oraz podawać do
-modelu obraz bezpośrednio w~postaci liczb 8-bitowych. Drugi rdzeń
-procesora mógłby przygotowywać kolejną klatkę w~czasie wykonywania sieci
-albo wykonywać drugą instancję modelu.
+W~pierwszej kolejności należałoby rozszerzyć zbiór danych. Powinien on
+obejmować zdjęcia ze wszystkich sześciu kamer, z~jasnych pomieszczeń
+i~z~różnych otoczeń, a~także zdjęcia przedmiotów, które model myli
+z~pojemnikiem. Przy okazji można dodać kolejne klasy obiektów. Taka
+zmiana wymaga tylko ponownego treningu modelu.
 
-Model warto douczyć na zbiorze uzupełnionym o~zdjęcia z~jasnych
-pomieszczeń (\ref{subsec:oswietlenie}). Rozszerzenie systemu o~kolejne
-klasy obiektów wymaga jedynie nowego zbioru danych i~ponownego treningu.
-Dalszymi krokami mogą być szacowanie odległości do obiektów, np. na
-podstawie położenia ich dolnej krawędzi w~kadrze, oraz śledzenie obiektów
-w~czasie, które pozwoliłoby wygładzić wyznaczane kierunki.
+Opóźnienie można zmniejszyć, przyspieszając pracę kamery. Sensor
+rozpoczyna obecnie nową klatkę co ok.~95~ms, a~wiek klatki odpowiada
+ok.~1,5~okresu. Dwukrotnie krótszy okres skróciłby więc opóźnienie
+o~ok.~70~ms, co wymaga dobrania innych ustawień zegara sensora
+i~powtórzenia pomiarów. Kolejnym krokiem byłoby przyspieszenie samej
+sieci. Należałoby zacząć od zmierzenia czasu poszczególnych warstw,
+a~następnie sprawdzić wersję TensorFlow Lite Micro przygotowaną przez
+firmę Espressif. Drugi rdzeń procesora mógłby przygotowywać kolejną
+klatkę w~czasie wykonywania sieci.
 
+Zasięg i~dokładność kątową poprawiłoby zwiększenie rozdzielczości wejścia
+modelu, kosztem dłuższych obliczeń i~większej areny.
+
+Do użycia systemu na jadącym robocie trzeba podłączyć odometrię
+i~sprawdzić kompensację obrotu, ponieważ przy prędkości $30^\circ$/s
+samo opóźnienie powoduje błąd kierunku ok.~$9^\circ$. Przydatna byłaby też
+procedura wyznaczania rzeczywistych kątów kamer po montażu, np.
+na podstawie obiektów o~dokładnie zmierzonych położeniach.
+
+Kolejne możliwości to śledzenie obiektów w~czasie, które wygładziłoby
+skokowe zmiany kierunku, oraz szacowanie odległości. To drugie
+wymagałoby innego modelu, ponieważ FOMO nie wyznacza rozmiaru obiektu
+(\ref{subsec:fomo}).
