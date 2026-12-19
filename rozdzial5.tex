@@ -21,13 +21,13 @@ Testy wykonano na kompletnym systemie: sześć węzłów kamerowych w~obudowie
 na robocie JetBot wysyłało wyniki do komputera nadrzędnego, na którym
 działał węzeł ROS~2 (\ref{sec:ros2}). Robot stał nieruchomo na podłodze,
 a~obiektem był pojemnik opisany w~podrozdziale~\ref{sec:zbior-trening}.
-Pomiary przeprowadzono wieczorem, przy sztucznym oświetleniu. Położenie pojemnika opisywano
-azymutem w~układzie robota (\ref{sec:kalibracja-zewn-fuzja})
-i~odległością środka pojemnika od środka robota.
+Pomiary przeprowadzono wieczorem, przy sztucznym oświetleniu. Położenie
+pojemnika opisywano azymutem w~układzie robota
+(\ref{sec:kalibracja-zewn-fuzja}) i~odległością środka pojemnika od
+środka robota. Azymut odmierzano kątomierzem, a~odległość miarką.
 
 % TODO: zdjęcie stanowiska -> imgs/stanowisko.jpg i odwołanie w tekście
-[TODO: rys. zdjęcie stanowiska z~robotem, pojemnikiem i~znacznikami
-kierunków na podłodze.]
+[TODO: rys. zdjęcie stanowiska z~robotem i~pojemnikiem.]
 
 We wszystkich testach systemu używano tych samych ustawień: modelu FOMO
 z~siecią MobileNetV2 o~mnożniku szerokości 0,35 (int8), progu pewności
@@ -89,10 +89,12 @@ odległości 1~m przesunięcie o~1,7~cm w~bok odpowiada $1^\circ$.
 Model oceniono miarami ze wzoru~\eqref{eq:miary}, liczonymi na komórkach
 siatki FOMO. Ze zbioru danych Edge Impulse wydzielił 98~zdjęć testowych,
 a~podczas treningu dodatkowo 78~zdjęć walidacyjnych. Wyniki zestawiono
-w~tab.~\ref{tab:metryki-modelu}. W~zbiorze testowym model pominął jeden
-z~77~pojemników, a~obie fałszywe detekcje wystąpiły na zdjęciach samego
-tła. Na zbiorze walidacyjnym wersje int8 i~float32 dały identyczne
-wyniki, więc kwantyzacja nie pogorszyła tam jakości detekcji.
+w~tab.~\ref{tab:metryki-modelu}. W~zbiorze testowym model w~wersji int8,
+używanej na węzłach, pominął jeden pojemnik, a~obie fałszywe detekcje
+wystąpiły na zdjęciach samego tła. Wersja float32 dała tyle samo
+pominięć i~fałszywych detekcji, a~na zbiorze walidacyjnym wyniki obu
+wersji są identyczne. Kwantyzacja nie pogorszyła więc zauważalnie
+jakości detekcji.
 
 \begin{table}[htbp]
   \centering
@@ -105,15 +107,16 @@ wyniki, więc kwantyzacja nie pogorszyła tam jakości detekcji.
     \midrule
     Walidacyjny (int8)  & 78 & 59 & 2 & 0 & 0,967 & 1,000 & 0,983 \\
     Testowy (float32)   & 98 & 76 & 2 & 1 & 0,974 & 0,987 & 0,981 \\
-    Testowy (int8)      & 98 & \multicolumn{6}{c}{[TODO: wynik testu int8]} \\
+    Testowy (int8)      & 98 & 75 & 2 & 1 & 0,974 & 0,987 & 0,980 \\
     Nowe zdjęcia z~sześciu kamer (int8) & [TODO]
     & \multicolumn{6}{c}{[TODO: zdjęcia spoza zbioru danych]} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Wyniki te zawyżają rzeczywistą jakość modelu. Zbiór podzielono losowo,
-a~zdjęcia wykonywano seriami jedną kamerą, więc zdjęcia testowe są
+Wyniki te zawyżają rzeczywistą jakość modelu. Zbiór podzielono
+automatycznie, a~wszystkie zdjęcia wykonano jedną kamerą, w~tych samych
+pomieszczeniach (\ref{sec:zbior-trening}), więc zdjęcia testowe są
 podobne do uczących. [TODO: wynik na nowych zdjęciach ze wszystkich kamer
 i~porównanie ze zbiorem pierwotnym.]
 
