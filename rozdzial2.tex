@@ -225,7 +225,7 @@ zoptymalizowanymi, np. z~biblioteki ESP-NN
 FOMO (ang.~\textit{Faster Objects, More Objects}) to metoda detekcji
 opracowana przez firmę Edge Impulse dla urządzeń o~bardzo małych zasobach.
 Jest opisana w~dokumentacji producenta, a~nie w~recenzowanej publikacji,
-więc podane niżej osiągi są deklaracjami producenta \cite{edgeimpulse_fomo}.
+więc podane w~tym podrozdziale osiągi są deklaracjami producenta \cite{edgeimpulse_fomo}.
 
 Budowę modelu przedstawiono na rys.~\ref{fig:fomo}. Sieć MobileNetV2 jest
 obcięta na warstwie \texttt{block\_6\_expand\_relu}, na której mapa cech
@@ -306,7 +306,7 @@ union}) \cite{zou_2023}. FOMO nie przewiduje rozmiaru obiektów, dlatego
 w~Edge Impulse ocenia się je miarą $F_1$ i~macierzą pomyłek, porównując
 wynik modelu z~mapą komórek utworzoną z~oznaczeń
 \cite{edgeimpulse_fomo,edgeimpulse_fomo_tutorial}. Własny sposób oceny
-detekcji opisano w~podrozdziale~\ref{sec:jakosc-detekcji}.
+detekcji opisano w~podrozdziale~\ref{subsec:miary}.
 
 % ---------------------------------------------------------------------
 \section{Model kamery i~kalibracja}

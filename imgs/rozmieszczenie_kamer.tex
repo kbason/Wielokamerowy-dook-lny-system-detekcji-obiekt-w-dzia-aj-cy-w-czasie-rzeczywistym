@@ -1,0 +1,36 @@
+% Rys. 3.4 – rozmieszczenie kamer; geometria w skali: r = 110 mm, ścianki 97 mm, HFOV = 76 st. (1 cm = 110 mm).
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\definecolor{akcent}{RGB}{51,102,170}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]}]
+\def\R{6.0}\def\r{1.0}\def\h{38}\def\dm{4.42}
+\definecolor{martwa}{RGB}{226,150,150}
+\begin{scope}\clip (0,0) circle (\R);
+\fill[akcent!14] (0,0) circle (\R);
+\foreach \k in {0,...,5}{\begin{scope}[rotate=60*\k]
+  \fill[akcent!38] (0:\dm) -- ++(8:12) -- ++(0,-3.340) -- cycle;
+  \fill[martwa!55] (0:\dm) -- (30:\r) -- (0,0) -- (-30:\r) -- cycle;\end{scope}}
+\foreach \k in {0,...,5}{\begin{scope}[rotate=60*\k+90]
+  \draw[akcent!80!black,thin] (\r,0) -- ++(\h:12); \draw[akcent!80!black,thin] (\r,0) -- ++(-\h:12);\end{scope}}
+\end{scope}
+\draw[dashed,thick] (0,0) circle (\dm);
+\filldraw[fill=black!12,draw=black,thick] (60:1.018)--(120:1.018)--(180:1.018)--(240:1.018)--(300:1.018)--(0:1.018)--cycle;
+\foreach \k in {0,...,5}{\begin{scope}[rotate=60*\k+90] \fill (0.80,-0.11) rectangle (0.98,0.11);\fill[white,draw=black](\r,0) circle (0.045);\end{scope}
+  \node[font=\footnotesize\bfseries] at (60*\k+90:3.0) {cam\k};}
+\draw[->,thick] (0,0)--(210:0.80); \node[font=\scriptsize,inner sep=0pt] at (-0.22,-0.42){$r$}; \draw[thick](-0.1,0)--(0.1,0)(0,-0.1)--(0,0.1);
+\draw[thick] ($(90:\r)+(52:1.05)$) arc (52:128:1.05); \node[fill=akcent!14,inner sep=1pt,font=\scriptsize] at (0,2.27){HFOV${}=76^\circ$};
+\draw[->,thick] (0,0)--(0:\dm); \node[font=\scriptsize,inner sep=1pt] at (2.35,0.2){$d_{\min}$};
+\node[fill=white,inner sep=1.5pt,font=\scriptsize] at (60:5.6){$\approx 16^\circ$};
+\draw[->,very thick] (0,6.1)--(0,6.75) node[right,font=\scriptsize]{przód robota};
+\begin{scope}[yshift=-6.75cm,xshift=-5.6cm,font=\scriptsize]
+\fill[akcent!14](0,0)rectangle(0.5,0.25);\node[right]at(0.55,0.12){pole widzenia kamery};
+\fill[akcent!38](4.1,0)rectangle(4.6,0.25);\node[right]at(4.65,0.12){obszar nakładania};
+\fill[martwa!55](7.8,0)rectangle(8.3,0.25);\node[right]at(8.35,0.12){martwa strefa};
+\draw[dashed,thick](0,-0.4)--(0.5,-0.4);\node[right]at(0.55,-0.4){granica pełnego pokrycia $d_{\min}$};
+\end{scope}
+\end{tikzpicture}
+\end{document}

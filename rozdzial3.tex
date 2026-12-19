@@ -56,7 +56,7 @@ tego celu sformułowano wymagania, a~z~nich koncepcję systemu.
 
 \subsection{Koncepcja systemu}
 
-Na podstawie powyższych wymagań przyjęto architekturę rozproszoną,
+Na podstawie tych wymagań przyjęto architekturę rozproszoną,
 w~której przetwarzanie obrazu odbywa się bezpośrednio na węzłach
 kamerowych, a~komputer nadrzędny otrzymuje jedynie wyniki detekcji
 zamiast strumienia obrazu. Schemat blokowy systemu przedstawiono na
@@ -64,10 +64,11 @@ rys.~\ref{fig:schemat-systemu}.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{imgs/schemat_systemu.drawio.png}
+  \includegraphics[width=\textwidth]{imgs/schemat_systemu.pdf}
   \caption{Schemat blokowy systemu. Przetwarzanie obrazu odbywa się na
     węzłach kamerowych, a~do komputera nadrzędnego trafiają jedynie
-    wyniki detekcji (opracowanie własne)}
+    wyniki detekcji. Odometria jest wejściem opcjonalnym, nieużytym
+    w~testach (opracowanie własne)}
   \label{fig:schemat-systemu}
 \end{figure}
 
@@ -103,7 +104,7 @@ i~publikuje wynik jako komunikat ROS~2.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.65\textwidth]{imgs/przeplyw_danych.drawio.png}
+  \includegraphics[width=0.85\textwidth]{imgs/przeplyw_danych.pdf}
   \caption{Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym.
     Obraz nie opuszcza węzła -- przez sieć przesyłane są jedynie
     wyniki detekcji (opracowanie własne)}
@@ -159,11 +160,12 @@ i~sensorem OV3660. Jego ograniczenia skłoniły do przejścia na ESP32-S3
 \begin{table}[htbp]
   \centering
   \caption{Porównanie układów ESP32 (moduł ESP32-CAM) i~ESP32-S3
-    (płytka Goouuu Tech ESP32-S3-CAM)}
+    (płytka Goouuu Tech ESP32-S3-CAM; opracowanie własne na podstawie
+    \cite{espressif_esp32_ds,espressif_esp32s3_ds,espressif_esp32s3_wroom1,aithinker_esp32cam,espressif_espnn})}
   \label{tab:esp32-vs-s3}
   \begin{tabular}{lll}
     \toprule
-    Parametr & ESP32 & ESP32-S3 \\
+    \textbf{Parametr} & \textbf{ESP32} & \textbf{ESP32-S3} \\
     \midrule
     Rdzenie procesora    & 2 $\times$ Xtensa LX6 & 2 $\times$ Xtensa LX7 \\
     Maks. taktowanie     & 240~MHz               & 240~MHz \\
@@ -175,10 +177,6 @@ i~sensorem OV3660. Jego ograniczenia skłoniły do przejścia na ESP32-S3
     Programowanie        & konwerter USB-UART    & wbudowane USB \\
     \bottomrule
   \end{tabular}
-
-  \vspace{2pt}
-  {\footnotesize Źródło: opracowanie własne na
-  podstawie~\cite{espressif_esp32_ds,espressif_esp32s3_ds,espressif_esp32s3_wroom1,aithinker_esp32cam,espressif_espnn}.}
 \end{table}
 
 Najważniejszą różnicą są instrukcje SIMD rozszerzenia PIE
@@ -192,8 +190,8 @@ tym samym taktowaniu 240~MHz. Na ESP32-S3 z~areną w~pamięci wewnętrznej
 czas ten wynosi 47~ms~\cite{espressif_espnn}.
 
 Drugim czynnikiem jest pamięć. Arena modelu zajmuje ok.~270~kB i~nie
-mieści się w~wolnej pamięci wewnętrznej, której po uruchomieniu Wi-Fi
-zostaje ok.~66~kB, więc musi znajdować się w~PSRAM. ESP32-S3 ma
+mieści się w~wolnej pamięci wewnętrznej, której podczas pracy z~Wi-Fi
+zostaje ok.~64~kB, więc musi znajdować się w~PSRAM. ESP32-S3 ma
 szybszą pamięć Octal PSRAM 80~MHz, a~ESP32-CAM pamięć Quad SPI.
 Ponadto moduł ESP32-CAM nie ma złącza USB i~przed każdym wgraniem
 programu wymaga zwarcia wyprowadzenia GPIO0 do masy, a~płytkę
@@ -228,7 +226,9 @@ w~kadrze odcinka miarki. Kąt obliczono ze wzoru
 \end{equation}
 Dla $d =$~20~cm i~$w =$~31~cm otrzymano
 $\mathrm{HFOV} \approx 76^\circ$, co mieści się w~przyjętym zakresie
-[TODO: niepewność pomiaru i~która kamera była mierzona].
+[TODO: która kamera była mierzona]. Błąd odczytu o~0,5~cm zmieniłby ten
+wynik o~ok.~$0{,}9^\circ$ w~przypadku $w$ i~ok.~$1{,}4^\circ$
+w~przypadku $d$. Ten sam kąt przyjęto dla wszystkich kamer.
 Kąt po przekątnej obrazu $320 \times 240$ wyznaczony z~kalibracji kamery
 (\ref{sec:kalibracja-wewn}) wynosi ok.~$97^\circ$, czyli wyraźnie mniej
 niż podawane $120^\circ$. Pionowy kąt widzenia obrazu po korekcji
@@ -285,7 +285,7 @@ dwukrotnie, czemu zapobiega fuzja detekcji
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\textwidth]{imgs/rozmieszczenie_kamer.png}
+  \includegraphics[width=0.7\textwidth]{imgs/rozmieszczenie_kamer.pdf}
   \caption{Rozmieszczenie kamer na robocie (widok z~góry). Pola widzenia
     sąsiednich kamer nakładają się o~ok.~$16^\circ$, a~w~pobliżu robota,
     między kamerami, występują martwe strefy (opracowanie własne)}
@@ -327,9 +327,10 @@ piksel nie jest stały:
 \noindent z~oznaczeniami jak we wzorze~\eqref{eq:kierunek}. Dla obrazu $96 \times 96$ po korekcji dystorsji ogniskowa kamer wynosi
 od 61,4 do 61,6~piksela (tab.~\ref{tab:k96}). Komórka w~środku kadru
 obejmuje wtedy ok.~$7{,}4^\circ$, a~komórka przy krawędzi ok.~$4{,}9^\circ$.
-Kierunek do obiektu jest więc wyznaczany najmniej dokładnie w~środku
-kadru, a~najdokładniej w~obszarach nakładania, gdzie dodatkowo widzą go
-dwie kamery.
+Teoretycznie kierunek do obiektu jest więc wyznaczany najmniej dokładnie
+w~środku kadru, a~najdokładniej w~obszarach nakładania, gdzie dodatkowo
+widzą go dwie kamery. Zmierzone błędy omówiono
+w~podrozdziale~\ref{sec:dokladnosc-kalibracji}.
 
 \subsection{Wysokość montażu}
 
@@ -433,7 +434,7 @@ Ilość przesyłanych danych jest bardzo mała. Pakiet bez detekcji ma
 z~nagłówkami UDP i~IPv4 54~B, a~każda detekcja dodaje 14~B
 (\ref{sec:udp}). Przy jednej
 detekcji na klatkę sześć węzłów pracujących z~częstotliwością ok.~9
-klatek na sekundę [TODO: zaktualizować po pomiarze przy XCLK 24~MHz]
+klatek na sekundę (\ref{sec:wydajnosc})
 generuje strumień
 $6 \cdot 9 \cdot 68\,\mathrm{B} \approx 3{,}7$~kB/s, a~nawet przy
 największej liczbie 32 detekcji w~pakiecie -- ok.~27~kB/s.

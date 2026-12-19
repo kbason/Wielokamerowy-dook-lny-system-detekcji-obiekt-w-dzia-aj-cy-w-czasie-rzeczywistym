@@ -421,7 +421,9 @@ a~żaden węzeł nie uruchomił się ponownie.
 Odstępy między pakietami były równomierne. Dłuższe przerwy zdarzały się
 pojedynczo: 11~razy odstęp przekroczył 300~ms, w~tym raz okno
 $T_w = 0{,}5$~s. W~takiej sytuacji detekcje danej kamery na chwilę
-znikają z~wyniku fuzji, a~pozostałe kamery działają dalej.
+znikają z~wyniku fuzji. Podczas najdłuższej przerwy, 542~ms w~nadawaniu
+cam1, pozostałe pięć kamer dostarczało wyniki bez zakłóceń, a~fuzja
+wykonywała kolejne cykle.
 
 Opóźnienie ma znaczenie, gdy robot się obraca. Przy prędkości obrotu
 $30^\circ$/s w~ciągu 304~ms robot obróci się o~ok.~$9^\circ$, czyli

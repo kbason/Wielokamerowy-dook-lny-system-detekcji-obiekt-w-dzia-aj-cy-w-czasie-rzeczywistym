@@ -1,0 +1,48 @@
+% Rys. 3.1 – schemat blokowy systemu (wersja wektorowa schemat_systemu.drawio).
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\definecolor{akcent}{RGB}{51,102,170}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  blok/.style={draw=black!70,fill=white,rounded corners=2pt,align=center,minimum height=0.95cm,inner sep=3pt},
+  wazny/.style={blok,draw=akcent,fill=akcent!12,thick},
+  kom/.style={wazny,minimum width=4.1cm,minimum height=0.85cm},
+  strz/.style={->,thick}]
+% węzeł cam0 rozrysowany
+\node[blok,minimum width=1.45cm] (kam) at (0,0) {Kamera\\$320\times240$};
+\node[wazny,right=0.45cm of kam] (lut) {Korekcja\\dystorsji\\(LUT)};
+\node[wazny,right=0.4cm of lut] (fomo) {Detekcja\\FOMO};
+\node[wazny,right=0.4cm of fomo] (udp) {Wysyłka\\UDP};
+\draw[strz] (kam)--(lut); \draw[strz] (lut)--(fomo); \draw[strz] (fomo)--(udp);
+\begin{scope}[on background layer]
+\node[draw=black!50,dashed,rounded corners=3pt,inner sep=5pt,fit=(lut)(udp),label={[font=\scriptsize]above:ESP32-S3}] (esp) {};
+\node[draw=black!60,rounded corners=4pt,inner xsep=6pt,inner ysep=5pt,fit=(kam)(esp),yshift=5pt,minimum height=2.75cm] (w0) {};
+\end{scope}
+\node[anchor=north west,font=\footnotesize\bfseries] at (w0.north west) {Węzeł cam0};
+\foreach \i in {1,...,5}{
+  \node[draw=black!60,rounded corners=3pt,minimum height=0.55cm,anchor=north west,minimum width=7.35cm] (w\i) at ($(w0.south west)+(0,{-0.2-0.7*(\i-1)})$) {Węzeł cam\i{} (kamera + ESP32-S3)};}
+% komputer
+\node[kom] (odb) at (11.9,0.55) {Odbiór pakietów UDP};
+\node[kom,below=0.42cm of odb] (syn) {Szacowanie przesunięcia zegarów};
+\node[kom,below=0.42cm of syn] (az) {Przeliczenie detekcji na azymut\\w~układzie robota};
+\node[kom,below=0.42cm of az] (fuz) {Fuzja detekcji};
+\node[kom,below=0.42cm of fuz] (pub) {Publikacja w~ROS~2};
+\foreach \a/\b in {odb/syn,syn/az,az/fuz,fuz/pub} \draw[strz] (\a)--(\b);
+\node[blok,right=0.6cm of az] (kal) {Parametry kamer\\($\mathbf{K}_{96}$, kąty osi)};
+\node[blok,dashed,right=0.6cm of fuz] (odo) {Odometria robota\\(opcjonalna)};
+\draw[strz] (kal)--(az); \draw[strz,dashed] (odo)--(fuz);
+\begin{scope}[on background layer]
+\node[draw=black!50,dashed,rounded corners=4pt,inner sep=8pt,fit=(odb)(pub)(kal)(odo),label={[font=\footnotesize\bfseries]above:Komputer nadrzędny}] (pc) {};
+\end{scope}
+\node[blok,below=0.75cm of pub,minimum width=4.1cm] (rob) {Pozostałe moduły\\oprogramowania robota};
+\draw[strz] (pub)--(rob);
+% magistrala Wi-Fi
+\coordinate (b) at ($(w0.east)+(0.55,0)$);
+\foreach \i in {0,...,5} \draw[thick,black!60] (w\i.east) -- (w\i.east -| b);
+\draw[thick,black!60] (w5.east -| b) -- (b |- odb.west);
+\draw[strz] (b |- odb.west) -- node[above,font=\scriptsize,pos=0.4]{UDP, Wi-Fi} (odb.west);
+\end{tikzpicture}
+\end{document}

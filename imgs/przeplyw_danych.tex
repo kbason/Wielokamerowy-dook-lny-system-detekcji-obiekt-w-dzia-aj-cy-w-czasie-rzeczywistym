@@ -1,0 +1,32 @@
+% Rys. 3.2 – przepływ danych (wersja wektorowa przeplyw_danych.drawio.png).
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\definecolor{akcent}{RGB}{51,102,170}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  blok/.style={draw=akcent,fill=akcent!12,thick,rounded corners=2pt,align=center,minimum width=4.3cm,minimum height=1.05cm,inner sep=3pt},
+  opis/.style={font=\scriptsize,align=left}, strz/.style={->,thick},node distance=0.95cm]
+\node[blok] (kam) {\textbf{Kamera OV5640}\\akwizycja obrazu};
+\node[blok,below=of kam] (lut) {\textbf{Tablica LUT}\\korekcja dystorsji i~skalowanie};
+\node[blok,below=of lut] (mod) {\textbf{Model FOMO (int8)}\\TFLite Micro + ESP-NN};
+\node[blok,below=of mod] (udp) {\textbf{Wysłanie pakietu UDP}\\ze znacznikiem czasu zdjęcia};
+\draw[strz] (kam)--node[right,opis] (e0) {klatka $320\times240$, szarość\\(76,8~kB)}(lut);
+\draw[strz] (lut)--node[right,opis] (e1) {obraz $96\times96$ (9,2~kB)}(mod);
+\draw[strz] (mod)--node[right,opis] (e2) {prostokąt, klasa, pewność}(udp);
+\node[blok,right=4.6cm of udp] (odb) {\textbf{Odbiór UDP}\\przeliczenie czasu zdjęcia};
+\node[blok,above=of odb] (az) {\textbf{Wyznaczenie azymutu}\\$\theta=\psi_k+\arctan\left((u-c_x)/f_x\right)$};
+\node[blok,above=of az] (fuz) {\textbf{Fuzja detekcji}\\asocjacja i~łączenie};
+\node[blok,above=of fuz] (pub) {\textbf{Publikacja w~ROS~2}\\komunikat ze znacznikiem czasu};
+\draw[strz] (odb)--node[right,opis] (e3) {detekcje w~czasie komputera}(az);
+\draw[strz] (az)--node[right,opis] (e4) {azymuty z~sześciu kamer}(fuz);
+\draw[strz] (fuz)--node[right,opis] (e5) {obiekty: azymut, klasa,\\pewność, czas}(pub);
+\draw[strz,dashed] (udp)--node[above,font=\scriptsize]{Wi-Fi 2,4~GHz}node[below,font=\scriptsize,align=center]{kilkadziesiąt bajtów\\na klatkę}(odb);
+\begin{scope}[on background layer]
+\node[draw=black!50,dashed,rounded corners=4pt,inner sep=8pt,fit=(kam)(udp)(e0)(e1)(e2),label={[font=\footnotesize\bfseries]above:Węzeł kamerowy ($\times 6$)}]{};
+\node[draw=black!50,dashed,rounded corners=4pt,inner sep=8pt,fit=(odb)(pub)(e3)(e4)(e5),label={[font=\footnotesize\bfseries]above:Komputer nadrzędny}]{};
+\end{scope}
+\end{tikzpicture}
+\end{document}

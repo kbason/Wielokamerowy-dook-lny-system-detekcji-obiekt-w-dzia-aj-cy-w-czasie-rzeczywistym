@@ -40,8 +40,9 @@ obrazu kamer nie korygowano -- uwzględniono je dopiero przy wyznaczaniu
 kierunku (\ref{sec:kalibracja-zewn-fuzja}). Na zdjęciach z~pojemnikiem
 zaznaczono w~Edge Impulse prostokąty obejmujące obiekt, a~zdjęcia tła
 pozostawiono bez etykiet jako przykłady negatywne.
-Zbiór podzielono automatycznie w~proporcji 80/20 na zbiór uczący
-i~testowy. Nie zawiera on zdjęć z~jasnych pomieszczeń, a~modelu nie
+Zbiór podzielono automatycznie w~proporcji ok.~80/20, na 369~zdjęć
+uczących i~98~testowych. Spośród zdjęć uczących 78 posłużyło do walidacji
+podczas treningu. Nie zawiera on zdjęć z~jasnych pomieszczeń, a~modelu nie
 douczano po wgraniu na węzły. Wpływ tego na działanie systemu opisano
 w~podrozdziale~\ref{sec:ograniczenia}. Ponieważ zbiór pochodzi z~jednej
 kamery, skuteczność detekcji podano osobno dla każdej kamery
@@ -71,7 +72,7 @@ programu (\ref{subsec:wezel-inferencja}).
     \textbf{Parametr} & \textbf{Wartość} \\
     \midrule
     Zdjęcia z~pojemnikiem / tła & 382 / 85 \\
-    Podział uczący / testowy    & 80\,\% / 20\,\% (automatyczny) \\
+    Zdjęcia uczące (w~tym walidacyjne) / testowe & 369 (78) / 98, podział automatyczny \\
     Wejście modelu              & $96 \times 96 \times 1$ (odcienie szarości), \textit{Squash} \\
     Model                       & FOMO, MobileNetV2 \cite{sandler_2018}, mnożnik 0,35 \\
     Epoki / współczynnik uczenia & 120 / 0,001 \\
@@ -395,7 +396,8 @@ $(-180^\circ, 180^\circ]$. Każdą kamerę opisano kątem osi optycznej
 $\psi_k$ i~odległością środka rzutowania od środka robota
 $r = 110$~mm (\ref{sec:rozmieszczenie}). Kąty przyjęto z~projektu obudowy: cam0
 patrzy do przodu ($\psi_0 = 0^\circ$), a~kolejne kamery co $60^\circ$
-w~lewo [TODO: sprawdzenie kątów na zmontowanym robocie]. Kierunek
+w~lewo (testy potwierdziły te kąty z~dokładnością
+kilku stopni, \ref{sec:dokladnosc-kalibracji}). Kierunek
 detekcji wynika ze wzorów~\eqref{eq:kierunek}
 i~\eqref{eq:azymut-robota}:
 \begin{equation}
@@ -435,7 +437,8 @@ z~ostatnich pakietów odpowiada najmniejszemu opóźnieniu:
   \item[$t^{\mathrm{odb}}_i$, $t^{\mathrm{w}}_i$] czas odbioru (zegar
         komputera) i~czas zdjęcia (zegar węzła),
   \item[$\tau_{\min}$] najmniejsze opóźnienie od zdjęcia do odbioru,
-        przyjęte jako 0,15~s [TODO: z~pomiarów].
+        przyjęte jako 0,15~s (z~pomiarów ok.~0,17~s,
+        \ref{sec:wydajnosc}).
 \end{eqwhere}
 Skok różnicy o~ponad 2~s oznacza ponowne uruchomienie węzła i~zeruje
 jego historię. Stała $\tau_{\min}$ jest wspólna dla wszystkich węzłów,
@@ -464,8 +467,8 @@ dla każdej grupy: azymut = średnia kątowa ważona pewnością,
 
 Z~każdej kamery brano tylko ostatni pakiet, o~ile był młodszy niż okno
 $T_w = 0{,}5$~s. Okno obejmuje opóźnienie od zdjęcia do odbioru na
-komputerze, wynoszące ok.~0,17--0,28~s, oraz okres klatki (ok.~0,125~s),
-z~zapasem [TODO: wartości z~pomiaru przy XCLK 24~MHz, \ref{sec:wydajnosc}]. Starszy pakiet oznacza, że kamera przestała nadawać, więc jej
+komputerze, wynoszące ok.~0,17--0,31~s, oraz okres klatki (ok.~0,11~s),
+z~zapasem (\ref{sec:wydajnosc}). Starszy pakiet oznacza, że kamera przestała nadawać, więc jej
 detekcje są pomijane. Pakiet, który dotarł po pakiecie nowszym z~tej samej
 kamery, jest odrzucany. Węzeł ROS~2 może kompensować obrót robota
 wzorem~\eqref{eq:kompensacja-obrotu}, pobierając prędkość kątową
@@ -496,14 +499,12 @@ pokazano na rys.~\ref{fig:fuzja-nakladanie}.
 
 \begin{figure}[htbp]
   \centering
-  % TODO: wykres z nagrania tematów /fomo/detections i /fomo/objects
-  % (np. matplotlib, widok z góry) -> imgs/fuzja_nakladanie.pdf
-  % \includegraphics[width=0.6\textwidth]{imgs/fuzja_nakladanie.pdf}
-  \fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering
-    [TODO: rysunek -- wykres z~nagrania, obiekt w~obszarze nakładania]}}
-  \caption{Obiekt w~obszarze nakładania pól widzenia kamer cam0 i~cam1
-    (widok z~góry): kierunki wyznaczone przez każdą z~kamer i~jeden
-    obiekt po fuzji (opracowanie własne)}
+  % Źródło rysunku: nagranie testu kierunków z 19.12 (matplotlib) -> PDF.
+  \includegraphics[width=0.55\textwidth]{imgs/fuzja_nakladanie.pdf}
+  \caption{Obiekt w~obszarze nakładania pól widzenia kamer cam4 i~cam5,
+    na azymucie $-90^\circ$ i~w~odległości 1~m (widok z~góry, dane
+    z~testów). Z~dwóch różnych kierunków wyznaczonych przez kamery powstaje
+    jeden obiekt (opracowanie własne)}
   \label{fig:fuzja-nakladanie}
 \end{figure}
 
