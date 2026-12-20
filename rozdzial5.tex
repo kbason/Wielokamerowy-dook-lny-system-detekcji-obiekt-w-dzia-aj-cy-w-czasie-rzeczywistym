@@ -94,7 +94,9 @@ używanej na węzłach, pominął jeden pojemnik, a~obie fałszywe detekcje
 wystąpiły na zdjęciach samego tła. Wersja float32 dała tyle samo
 pominięć i~fałszywych detekcji, a~na zbiorze walidacyjnym wyniki obu
 wersji są identyczne. Kwantyzacja nie pogorszyła więc zauważalnie
-jakości detekcji.
+jakości detekcji. Suma TP i~FN w~zbiorze testowym różni się między
+wersjami o~jeden, ponieważ w~raporcie Edge Impulse jest podawana osobno
+dla każdej z~nich.
 
 \begin{table}[htbp]
   \centering
