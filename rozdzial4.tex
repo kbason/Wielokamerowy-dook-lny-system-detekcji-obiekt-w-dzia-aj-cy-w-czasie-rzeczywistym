@@ -23,7 +23,7 @@ Zdjęcia wykonywano osobnym programem dla węzła ESP32-S3. Węzeł
 uruchamia serwer HTTP (ang.~\textit{Hypertext Transfer Protocol})
 \cite{espressif_idf}, a~w~przeglądarce, pod adresem IP węzła,
 wyświetla się podgląd z~kamery, pole etykiety i~przycisk wykonania
-zdjęcia [TODO: rys. zrzut ekranu aplikacji]. Zdjęcia zapisywano
+zdjęcia. Zdjęcia zapisywano
 w~formacie JPEG w~rozdzielczości $320 \times 240$ pikseli, przy tych samych ustawieniach
 sensora co podczas kalibracji (\ref{sec:kalibracja-wewn}), aby można je
 było ponownie przetworzyć po zmianie tablicy LUT.
@@ -57,7 +57,10 @@ Obrazy trafiają do Edge Impulse już po tablicy LUT, czyli w~rozmiarze
 $96 \times 96$, więc tryb skalowania \textit{Squash} jedynie zapewnia,
 że nie są one przycinane. Odcienie szarości wybrano zgodnie z~instrukcją
 tworzenia modelu FOMO \cite{edgeimpulse_fomo}. Do treningu użyto
-optymalizatora Adam \cite{kingma_2015}. Model
+optymalizatora Adam \cite{kingma_2015}. Włączono też augmentację
+danych, która dla FOMO obejmuje losowe odbicie poziome, przybliżanie,
+przycinanie i~obrót obrazu oraz zmianę jego jasności i~kontrastu
+\cite{edgeimpulse_learning_blocks}. Model
 skwantyzowano do int8 (\ref{sec:detekcja-mcu}) i~wyeksportowano bez
 kompilatora EON (ang.~\textit{Edge Optimized Neural}), ponieważ w~tej postaci na ESP32-S3 przerywał działanie
 programu (\ref{subsec:wezel-inferencja}).
@@ -77,7 +80,8 @@ programu (\ref{subsec:wezel-inferencja}).
     Model                       & FOMO, MobileNetV2 \cite{sandler_2018}, mnożnik 0,35 \\
     Epoki / współczynnik uczenia & 120 / 0,001 \\
     Optymalizator               & Adam \\
-    Augmentacja                 & włączona \\
+    Augmentacja                 & odbicie poziome, przybliżanie, przycinanie, \\
+                                & obrót, zmiana jasności i~kontrastu \\
     Kwantyzacja / próg pewności & int8 / 0,5 \\
     Eksport                     & biblioteka C++ (TFLite Micro, bez EON) \\
     \bottomrule

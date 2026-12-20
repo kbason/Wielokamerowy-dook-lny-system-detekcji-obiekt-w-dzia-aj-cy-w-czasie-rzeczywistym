@@ -142,6 +142,13 @@ kierunku $150^\circ$, gdzie obiekt widziała również cam3. Nakładanie pól
 widzenia zwiększa więc odporność systemu na pominięcia przy krawędziach
 kadru.
 
+Skuteczność nie uwzględnia fałszywych obiektów w~innych kierunkach. Oprócz
+pojemnika system zgłosił taki obiekt w~31\,\% cykli fuzji w~serii~1
+i~w~24\,\% w~serii~2. Większość z~nich przypadła na pięć
+z~osiemnastu ustawień, w~których odsetek wyniósł 72--92\,\%,
+a~w~pozostałych nie przekraczał 16\,\%. Fałszywe detekcje omówiono
+w~podrozdziale~\ref{subsec:falszywe}.
+
 Skuteczność w~funkcji odległości przedstawiono na rys.~\ref{fig:zasieg}.
 Kamera cam3 wykrywała pojemnik bezbłędnie do 1,5~m, a~na 1,6~m w~87\,\%
 klatek. Dla cam0 skuteczność wyniosła 96\,\% na 1,4~m i~spadła do 4\,\%
@@ -429,10 +436,11 @@ a~żaden węzeł nie uruchomił się ponownie.
 
 Odstępy między pakietami były równomierne. Dłuższe przerwy zdarzały się
 pojedynczo: 11~razy odstęp przekroczył 300~ms. Okno $T_w = 0{,}5$~s
-liczy się od wykonania zdjęcia, a~w~chwili odbioru pakietu od zdjęcia
-mija według wzoru~\eqref{eq:przesuniecie-zegara} średnio ok.~0,23~s.
-Detekcje danej kamery znikają więc na chwilę z~wyniku fuzji już przy
-przerwie dłuższej niż ok.~0,27~s. Podczas najdłuższej przerwy, 542~ms w~nadawaniu
+liczy się od wykonania zdjęcia, a~nie od odbioru pakietu, więc detekcje
+kamery znikają z~wyniku fuzji, gdy suma opóźnienia jej ostatniego pakietu
+i~przerwy po nim przekroczy tę wartość. Zdarzało się to rzadko: aktualnych
+danych z~co najmniej jednej kamery brakowało w~56 z~5984 cykli fuzji
+(0,9\,\%). Podczas najdłuższej przerwy, 542~ms w~nadawaniu
 cam1, pozostałe pięć kamer dostarczało wyniki bez zakłóceń, a~fuzja
 wykonywała kolejne cykle.
 
