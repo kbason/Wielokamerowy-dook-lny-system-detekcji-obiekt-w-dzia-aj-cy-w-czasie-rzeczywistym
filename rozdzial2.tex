@@ -131,11 +131,11 @@ Współczesne detektory są zbudowane ze splotowych sieci neuronowych
 MobileNet zastępują zwykły splot splotem rozdzielnym w~głębokości
 (ang.~\textit{depthwise separable convolution}): każdy kanał wejściowy
 jest filtrowany osobnym filtrem $D_K \times D_K$, a~potem splot
-$1 \times 1$ łączy kanały w~$N$ map wyjściowych. Liczba operacji MAC
+$1 \times 1$ łączy kanały w~$C_\mathrm{wy}$ map wyjściowych. Liczba operacji MAC
 (\ref{sec:mcu-soc}) maleje względem zwykłego splotu
 w~stosunku
 \begin{equation}
-  \frac{K_\mathrm{r}}{K_\mathrm{s}} = \frac{1}{N} + \frac{1}{D_K^2} ,
+  \frac{K_\mathrm{r}}{K_\mathrm{s}} = \frac{1}{C_\mathrm{wy}} + \frac{1}{D_K^2} ,
   \label{eq:koszt-rozdzielny}
 \end{equation}
 \noindent gdzie $K_\mathrm{r}$ i~$K_\mathrm{s}$ to liczba operacji MAC
@@ -410,14 +410,14 @@ a~obrazem. Z~homografii oblicza się parametry wewnętrzne w~postaci
 zamkniętej, a~następnie dopracowuje wszystkie parametry, łącznie
 z~dystorsją, minimalizując błąd reprojekcji metodą Levenberga--Marquardta
 \cite{zhang_2000}. Jakość kalibracji opisuje średniokwadratowy błąd
-reprojekcji
+reprojekcji (RMS, ang.~\textit{root mean square})
 \begin{equation}
-  E_\mathrm{RMS} = \sqrt{\frac{1}{N} \sum_{j=1}^{N}
+  E_\mathrm{RMS} = \sqrt{\frac{1}{n} \sum_{j=1}^{n}
     \left\lVert \mathbf{p}_j - \hat{\mathbf{p}}_j \right\rVert^2} ,
   \label{eq:rms-reprojekcji}
 \end{equation}
 \noindent gdzie $\mathbf{p}_j$ to położenie $j$-tego punktu wykryte na
-obrazie, $\hat{\mathbf{p}}_j$ -- położenie obliczone z~modelu, a~$N$ --
+obrazie, $\hat{\mathbf{p}}_j$ -- położenie obliczone z~modelu, a~$n$ --
 liczba punktów na wszystkich zdjęciach. Biblioteka OpenCV zwraca tę
 wartość jako wynik kalibracji. Współczynniki
 dystorsji nie zależą od rozdzielczości obrazu, ale macierz kamery trzeba
@@ -434,7 +434,8 @@ każdego piksela obrazu wyjściowego oblicza się jego położenie w~obrazie
 \cite{szeliski_2022}. Piksel wyjściowy przelicza się na współrzędne
 znormalizowane nową macierzą $\mathbf{K}_\mathrm{new}$, zniekształca
 wzorem~\eqref{eq:dystorsja} i~rzutuje na obraz źródłowy macierzą
-$\mathbf{K}$. Mapę współrzędnych, czyli tablicę przekodowań (LUT),
+$\mathbf{K}$. Mapę współrzędnych, czyli tablicę przekodowań (LUT,
+ang.~\textit{look-up table}),
 oblicza się raz, a~potem stosuje do każdej klatki \cite{opencv_calib3d}.
 Wartość w~położeniu $(x_s, y_s)$, które
 nie trafia w~środek piksela, wyznacza się interpolacją dwuliniową

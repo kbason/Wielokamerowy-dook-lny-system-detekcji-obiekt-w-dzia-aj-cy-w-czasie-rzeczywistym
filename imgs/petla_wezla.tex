@@ -38,8 +38,8 @@
 \draw[strz] (prog) -- (udp);
 
 % znacznik czasu zdjęcia przekazywany do pakietu
-\coordinate (t0) at ($(buf.north)+(0,0.75)$);
-\draw[dashed,akcent,->] (buf.north) -- (t0) -- node[opis,text=akcent,above=1pt]
+\coordinate (t0) at ($(buf.north)+(0,0.95)$);
+\draw[dashed,akcent,->] (buf.north) -- (t0) -- node[opis,text=akcent,below=1pt]
   {czas wykonania zdjęcia} (t0 -| udp.north) -- (udp.north);
 
 % pętla: następna klatka
@@ -56,6 +56,6 @@
 % ---------------- komputer ----------------
 \node[blok,below=1.25cm of udp] (pc) {Komputer\\nadrzędny};
 \draw[strz] (udp.south east) ++(-0.25,0) coordinate (a)
-  (a) -- (a |- pc.north) node[opis,pos=0.8,right=2pt]{Wi-Fi};
+  (a) -- (a |- pc.north) node[opis,pos=0.72,left=3pt]{Wi-Fi};
 \end{tikzpicture}
 \end{document}

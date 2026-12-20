@@ -526,7 +526,7 @@ nazywa się je węzłami ROS~2.
 
 ROS~2 działa w~kontenerze Dockera w~WSL~2 (\ref{sec:komputer-siec}). Aby
 pakiety UDP z~węzłów docierały do kontenera, WSL~2 przełączono
-z~domyślnego trybu NAT na tryb lustrzany \cite{microsoft_wsl_networking},
+z~domyślnego trybu NAT (ang.~\textit{Network Address Translation}) na tryb lustrzany \cite{microsoft_wsl_networking},
 a~kontener uruchomiono w~trybie sieci gospodarza. W~tej konfiguracji
 nie działało automatyczne wykrywanie węzłów ROS~2 przez multicast,
 dlatego węzły ROS~2 zgłaszają się do serwera wykrywania Fast DDS

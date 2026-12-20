@@ -37,11 +37,11 @@ podłączono.
 
 \subsection{Rejestracja danych}
 
-Każdy test zapisywano dwiema drogami. Tematy \texttt{/fomo/detections}
+Testy całego systemu zapisywano dwiema drogami. Tematy \texttt{/fomo/detections}
 i~\texttt{/fomo/objects} nagrywano narzędziem \texttt{ros2 bag}, a~osobny
 program zapisywał odebrane pakiety UDP z~czasem odbioru, bez
 zajmowania portu używanego przez węzeł ROS~2. Nagrania przetwarzano potem
-jednym skryptem w~Pythonie, więc wszystkie wyniki można odtworzyć z~tych
+jednym skryptem w~Pythonie, więc wyniki tych testów można odtworzyć z~tych
 samych danych.
 
 Wykonano następujące testy:
@@ -75,7 +75,7 @@ Błąd azymutu to azymut wyznaczony przez system minus azymut rzeczywisty,
 a~więc błąd dodatni oznacza odchyłkę w~lewo. Przy nieruchomym obiekcie
 kolejne cykle dają prawie ten sam wynik, dlatego najpierw uśredniano błąd
 w~obrębie jednego ustawienia, a~dopiero z~tych średnich liczono wartość
-skuteczną (RMS, ang.~\textit{root mean square}) i~maksimum dla całej
+skuteczną (RMS) i~maksimum dla całej
 serii. Pojemnik ustawiano ręcznie, a~dokładności ustawienia nie mierzono
 osobno. Błąd ustawienia wchodzi więc w~skład podanych błędów: na
 odległości 1~m przesunięcie o~1,7~cm w~bok odpowiada $1^\circ$.
@@ -145,7 +145,9 @@ Kamera cam3 wykrywała pojemnik bezbłędnie do 1,5~m, a~na 1,6~m w~87\,\%
 klatek. Dla cam0 skuteczność wyniosła 96\,\% na 1,4~m i~spadła do 4\,\%
 na 1,5~m. Przejście od niemal pewnego wykrycia do jego braku zajmuje więc
 10--20~cm. W~tym miejscu pojemnik ma na obrazie $96 \times 96$ szerokość
-ok.~4--5~pikseli, czyli połowy komórki siatki. Większy zasięg cam3 można
+ok.~4--5~pikseli, czyli ok.~połowę szerokości komórki
+siatki. Na 1,8~m cam3 wykryła pojemnik w~19\,\% klatek, mimo że na 1,7~m
+tylko w~2\,\%, więc granica zasięgu nie jest ostra. Większy zasięg cam3 można
 wiązać z~tym, że zbiór danych powstał wyłącznie z~jej zdjęć
 (\ref{sec:zbior-trening}), jednak przy jednej serii pomiarów dla każdej
 z~dwóch kamer nie da się tego rozstrzygnąć.
@@ -157,7 +159,8 @@ z~dwóch kamer nie da się tego rozstrzygnąć.
   \caption{Skuteczność wykrycia pojemnika na osi optycznej kamer cam0
     i~cam3 w~funkcji odległości. Szare tło oznacza odległości, z~których
     wykonano zdjęcia do zbioru danych, przeliczone względem środka robota.
-    Skuteczność spada do zera na odcinku 10--20~cm (opracowanie własne)}
+    Na odcinku 10~cm skuteczność spada z~ponad 85\,\% do kilku procent
+    (opracowanie własne)}
   \label{fig:zasieg}
 \end{figure}
 
@@ -167,8 +170,8 @@ z~dwóch kamer nie da się tego rozstrzygnąć.
 Bez pojemnika w~otoczeniu robota sześć kamer zgłosiło łącznie średnio
 114 fałszywych detekcji na minutę, a~fałszywy obiekt pojawił się
 w~21\,\% cykli fuzji. Detekcje te nie rozłożyły się równomiernie
-(tab.~\ref{tab:falszywe}): przy jednym ustawieniu robota cam2 myliła się
-w~42\,\% klatek, a~przy kolejnym cam3 w~66\,\%, podczas gdy w~większości
+(tab.~\ref{tab:falszywe}): przy jednym ustawieniu robota cam2 zgłaszała
+fałszywą detekcję w~42\,\% klatek, a~przy kolejnym cam3 w~66\,\%, podczas gdy w~większości
 pozostałych przypadków udział ten nie przekraczał 1\,\%.
 
 \begin{table}[htbp]
@@ -244,7 +247,7 @@ błąd tych samych sześciu kierunków różnił się między seriami nawet
 o~$5{,}8^\circ$. Dla kierunków $-30^\circ$ i~$-150^\circ$ w~serii~2 obie
 kamery wskazywały odchyłkę w~tę samą stronę. Jeśli kąty kamer są
 poprawne, pojemnik stał tam ok.~$2$--$5^\circ$ od zakładanego kierunku,
-czyli 4--8~cm obok niego. Z~podrozdziału~\ref{sec:rozmieszczenie} wynika,
+czyli ok.~3--9~cm obok niego. Z~podrozdziału~\ref{sec:rozmieszczenie} wynika,
 że kierunek powinien być wyznaczany najdokładniej w~obszarach nakładania.
 Pomiary tego nie potwierdziły: w~serii~2 błąd RMS wyniósł tam
 $2{,}9^\circ$, a~na osiach kamer $1{,}7^\circ$. Przy takiej dokładności
@@ -293,7 +296,8 @@ zmniejszać drugiego.
 Oprogramowanie węzła przyspieszano stopniowo, wprowadzając w~każdym kroku
 jedną zmianę i~powtarzając pomiar (tab.~\ref{tab:optymalizacja}).
 Pomiary te wykonano na wcześniejszej wersji węzła, z~sensorem OV2640
-i~modelem FOMO o~mnożniku szerokości 0,1, więc pokazują skutek
+i~wcześniejszym modelem FOMO, wytrenowanym na innym zbiorze danych, więc
+pokazują skutek
 kolejnych zmian, a~nie wydajność systemu końcowego.
 
 \begin{table}[htbp]
@@ -320,8 +324,8 @@ kolejnych zmian, a~nie wydajność systemu końcowego.
 
 Największy zysk dało wyłączenie diagnostycznej kontroli sterty, która
 przy 8~MB PSRAM zajmowała ok.~400~ms na klatkę. Większa pamięć podręczna
-skróciła wykonanie sieci o~13\,\%, co pokazuje, że ogranicza je dostęp do
-areny w~PSRAM. Ostatni krok nieznacznie zmniejszył liczbę klatek na
+skróciła wykonanie sieci o~13\,\%, co wskazuje, że ogranicza je dostęp do
+pamięci zewnętrznych: areny w~PSRAM i~wag w~pamięci flash. Ostatni krok nieznacznie zmniejszył liczbę klatek na
 sekundę, ale skrócił opóźnienie o~61~ms, ponieważ kamera dostarczała nowe
 klatki częściej. Korekcja dystorsji tablicą LUT zajmuje ok.~4,5~ms, czyli
 ok.~4\,\% czasu pętli.
@@ -422,9 +426,11 @@ a~żaden węzeł nie uruchomił się ponownie.
 \end{table}
 
 Odstępy między pakietami były równomierne. Dłuższe przerwy zdarzały się
-pojedynczo: 11~razy odstęp przekroczył 300~ms, w~tym raz okno
-$T_w = 0{,}5$~s. W~takiej sytuacji detekcje danej kamery na chwilę
-znikają z~wyniku fuzji. Podczas najdłuższej przerwy, 542~ms w~nadawaniu
+pojedynczo: 11~razy odstęp przekroczył 300~ms. Okno $T_w = 0{,}5$~s
+liczy się od wykonania zdjęcia, a~w~chwili odbioru pakietu od zdjęcia
+mija według wzoru~\eqref{eq:przesuniecie-zegara} średnio ok.~0,23~s.
+Detekcje danej kamery znikają więc na chwilę z~wyniku fuzji już przy
+przerwie dłuższej niż ok.~0,27~s. Podczas najdłuższej przerwy, 542~ms w~nadawaniu
 cam1, pozostałe pięć kamer dostarczało wyniki bez zakłóceń, a~fuzja
 wykonywała kolejne cykle.
 
@@ -568,3 +574,12 @@ kątową. Jego zaletą jest podział obliczeń. Każda kamera sama przetwarza
 obraz, więc dołożenie kolejnej nie wydłuża przetwarzania w~pozostałych,
 komputer otrzymuje tylko kilkadziesiąt bajtów na klatkę, a~brak pakietów
 z~jednego węzła nie wstrzymuje fuzji wyników z~pozostałych.
+
+Szybkość samej sieci można odnieść do danych producenta, który dla FOMO
+z~siecią MobileNetV2 o~mnożniku 0,35 i~takiego samego rozmiaru wejścia
+podaje 30~klatek na sekundę na mikrokontrolerze Cortex-M7
+\cite{edgeimpulse_fomo}. W~opracowanym węźle wykonanie sieci trwa 96~ms,
+co odpowiada ok.~10~klatkom na sekundę. Prawdopodobną przyczyną jest
+umieszczenie areny w~wolniejszej pamięci PSRAM
+(\ref{subsec:optymalizacja}), ale czasu poszczególnych warstw nie mierzono
+(\ref{sec:rozwoj}).

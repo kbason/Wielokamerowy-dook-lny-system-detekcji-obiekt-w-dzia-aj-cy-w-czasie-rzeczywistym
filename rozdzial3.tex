@@ -31,8 +31,8 @@ tego celu sformułowano wymagania, a~z~nich koncepcję systemu.
         chwili wykonania zdjęcia.
   \item Wyniki są publikowane w~środowisku ROS~2, co umożliwia ich
         wykorzystanie przez pozostałe moduły oprogramowania robota.
-  \item System umożliwia przeprowadzenie kalibracji kamer oraz
-        wyznaczenie ich położenia i~orientacji na robocie.
+  \item System umożliwia kalibrację wewnętrzną kamer, a~ich położenie
+        i~orientację na robocie przyjmuje się z~projektu obudowy.
 \end{itemize}
 
 \subsection{Wymagania niefunkcjonalne}
@@ -92,8 +92,7 @@ klatkę.
 Przepływ danych w~węźle kamerowym i~na komputerze nadrzędnym
 przedstawiono na rys.~\ref{fig:przeplyw-danych}. Węzeł pobiera
 z~kamery klatkę o~rozdzielczości $320\times240$ pikseli w~odcieniach
-szarości. Za pomocą tablicy przekodowań LUT (ang.~\textit{Look-Up
-Table}) obraz jest jednocześnie korygowany z~dystorsji i~skalowany do
+szarości. Za pomocą tablicy przekodowań LUT obraz jest jednocześnie korygowany z~dystorsji i~skalowany do
 rozmiaru wejścia modelu, czyli $96\times96$ pikseli. Model FOMO zwraca
 dla każdego wykrytego obiektu klasę, pewność i~prostokąt obejmujący
 zaznaczone komórki siatki, którego środek wyznacza centroid obiektu. Wyniki, razem
@@ -138,8 +137,8 @@ samodzielnie wykonuje zdjęcie, koryguje dystorsję, uruchamia model
 detekcji i~wysyła wynik do komputera nadrzędnego (\ref{sec:wymagania}),
 dlatego jego sprzęt musi jednocześnie obsłużyć kamerę, sieć Wi-Fi
 i~wykonanie sieci neuronowej. Na wszystkie węzły wgrywa się ten sam
-program, a~numer kamery i~adres IP węzeł ustala na podstawie adresu MAC
-płytki (\ref{subsec:wezel-siec}). W~podrozdziale uzasadniono wybór
+program, a~numer kamery i~adres IP węzeł ustala na podstawie adresu
+sieciowego MAC płytki (\ref{subsec:wezel-siec}). W~podrozdziale uzasadniono wybór
 mikrokontrolera i~kamery oraz opisano płytkę, na której zbudowano węzeł.
 
 \subsection{Wybór mikrokontrolera}
@@ -153,8 +152,8 @@ firmy Espressif, które są przy tym tanie i~dostępne w~postaci gotowych
 płytek z~kamerą.
 
 Pierwsze wersje oprogramowania węzła powstały na module ESP32-CAM
-(AI-Thinker)~\cite{aithinker_esp32cam} z~układem ESP32-D0WD-V3
-i~sensorem OV3660. Jego ograniczenia skłoniły do przejścia na ESP32-S3
+(AI-Thinker)~\cite{aithinker_esp32cam} z~układem ESP32-D0WD-V3.
+Jego ograniczenia skłoniły do przejścia na ESP32-S3
 (tab.~\ref{tab:esp32-vs-s3}).
 
 \begin{table}[htbp]
@@ -200,10 +199,12 @@ węzłach upraszcza aktualizację.
 
 \subsection{Kamera}
 
-W~węzłach zastosowano moduły kamer z~sensorem OV5640 \cite{omnivision_ov5640}.
+Początkowo w~węzłach używano kamer z~sensorem OV2640, a~docelowo
+zastosowano moduły z~sensorem OV5640 \cite{omnivision_ov5640}.
 Według opisu sprzedawcy moduł ma kąt widzenia po przekątnej $120^\circ$
 \cite{amazon_ov5640_120}. Kamera pracuje w~rozdzielczości
-QVGA ($320 \times 240$), z~zegarem taktującym sensor (XCLK)
+QVGA (ang.~\textit{Quarter Video Graphics Array},
+$320 \times 240$), z~zegarem taktującym sensor (XCLK)
 o~częstotliwości 24~MHz.
 % XCLK: 20 MHz w pomiarach z 11.11 (poprzedni moduł kamery); po zmianie na
 % OV5640 kamera ograniczała FPS (7,89 FPS), więc 3.12 podniesiono do 24 MHz.
@@ -275,7 +276,10 @@ pokrywają pełny kąt $360^\circ$, jeśli $N \cdot \mathrm{HFOV} \geq
 360^\circ$, gdzie $N$ to liczba kamer. Wystarcza zatem sześć kamer
 rozstawionych co $60^\circ$, a~pola widzenia sąsiednich kamer
 nakładają się o~ok.~$76^\circ - 60^\circ = 16^\circ$
-(rys.~\ref{fig:rozmieszczenie-kamer}). Kamery oznaczono cam0--cam5:
+(rys.~\ref{fig:rozmieszczenie-kamer}). Wartość ta dotyczy obiektów
+odległych. Kamery są odsunięte od środka robota, więc bliżej nakładanie
+jest mniejsze: ok.~$8^\circ$ w~odległości 1~m i~ok.~$11^\circ$
+w~odległości 1,5~m od środka robota. Kamery oznaczono cam0--cam5:
 cam0 jest skierowana do przodu robota, a~kolejne rozmieszczono co
 $60^\circ$ w~lewo. Obiekt na
 krawędzi kadru nie znika więc między kamerami, ale może zostać wykryty
@@ -286,7 +290,8 @@ dwukrotnie, czemu zapobiega fuzja detekcji
   \centering
   \includegraphics[width=0.7\textwidth]{imgs/rozmieszczenie_kamer.pdf}
   \caption{Rozmieszczenie kamer na robocie (widok z~góry). Pola widzenia
-    sąsiednich kamer nakładają się o~ok.~$16^\circ$, a~w~pobliżu robota,
+    sąsiednich kamer nakładają się dla odległych obiektów
+    o~ok.~$16^\circ$, a~w~pobliżu robota,
     między kamerami, występują martwe strefy (opracowanie własne)}
   \label{fig:rozmieszczenie-kamer}
 \end{figure}
@@ -360,21 +365,21 @@ producenta.
 \subsection{Konstrukcja}
 
 Obudowa ma formę nakładki o~średnicy 200~mm, z~wcięciami na koła oraz
-na płytkę PCB robota. Sześć kamer umieszczono na ściankach sześciokąta
+na płytkę drukowaną robota. Sześć kamer umieszczono na ściankach sześciokąta
 foremnego, zgodnie z~założeniami z~podrozdziału~\ref{sec:rozmieszczenie}.
 Zewnętrzne powierzchnie tych ścianek leżą 97~mm od środka nakładki,
 a~obiektywy kamer wystają z~nich o~ok.~1~cm, czyli kilka milimetrów poza
 obrys nakładki. Kamery cam1, cam2, cam4 i~cam5 przesunięto wzdłuż ścianek
 o~3,3--4~mm, aby zmieściły się między wcięciami na koła a~antenami
 robota. Dla obiektów dalszych
-niż 0,5~m zmienia to kierunek widzenia obiektu o~mniej niż $0{,}5^\circ$.
+niż 0,5~m od kamery zmienia to kierunek widzenia obiektu o~mniej niż $0{,}5^\circ$.
 Sześć płytek ESP32-S3 osadzono we wsuwanych slotach w~pobliżu otworów
 na kamery, a~chłodzenie jest pasywne, przez szczeliny w~obudowie
 (rys.~\ref{fig:obudowa-render}).
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\textwidth]{imgs/obudowa_render.pdf}
+  \includegraphics[width=0.5\textwidth]{imgs/obudowa_render.pdf}
   \caption{Model podstawy obudowy (opracowanie własne)}
   \label{fig:obudowa-render}
 \end{figure}
@@ -382,7 +387,8 @@ na kamery, a~chłodzenie jest pasywne, przez szczeliny w~obudowie
 \subsection{Wykonanie}
 
 Obudowę zaprojektowano jako model parametryczny w~programie OpenSCAD
-i~wydrukowano w~technologii FDM na drukarce Bambu Lab P2S z~filamentu
+i~wydrukowano w~technologii FDM (ang.~\textit{fused deposition
+modeling}) na drukarce Bambu Lab P2S z~filamentu
 PETG (dysza 0,4~mm, warstwa 0,2~mm, 2~obrysy, wypełnienie 15\,\%
 o~wzorze siatki). Składa się z~podstawy oraz pokrywy mocowanej na
 śrubach. Ścianki są tak cienkie, że składają się praktycznie z~samych
@@ -423,14 +429,14 @@ Jazzy jest wydaniem z~wydłużonym okresem wsparcia (LTS), a~Ubuntu~24.04
 jest dla niego platformą podstawową \cite{ros2_docs}. Konfigurację sieci
 WSL~2 i~kontenera opisano w~podrozdziale~\ref{sec:ros2}.
 Komputer nie przetwarza obrazu, tylko kilka detekcji na klatkę z~każdej
-kamery, więc jego obciążenie jest niewielkie, a~karta graficzna nie jest
-wykorzystywana.
+kamery, a~karta graficzna nie jest wykorzystywana.
 
 Węzły i~komputer pracują w~jednej sieci lokalnej, zbudowanej na typowym
 domowym routerze, i~łączą się z~nim przez Wi-Fi w~paśmie 2,4~GHz (moduł
 ESP32-S3 obsługuje tylko to pasmo). Węzły mają stałe adresy IP
 192.168.1.200--205 (\ref{subsec:wezel-siec}), zarezerwowane w~routerze
-dla ich adresów MAC, aby serwer DHCP nie przydzielił ich innym
+dla ich adresów MAC, aby serwer DHCP
+(ang.~\textit{Dynamic Host Configuration Protocol}) nie przydzielił ich innym
 urządzeniom. Rezerwacja w~routerze zapewnia też stały adres komputera,
 który wraz z~portem docelowym 5005 zapisano w~konfiguracji
 oprogramowania węzłów. Program odbiorczy nasłuchuje na tym porcie na

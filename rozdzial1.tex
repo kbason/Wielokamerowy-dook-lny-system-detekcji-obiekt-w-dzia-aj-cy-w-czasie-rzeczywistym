@@ -17,8 +17,8 @@ cofa, porusza się także w~kierunkach, których nie widzi kamera
 skierowana do przodu. Potrzebna jest więc percepcja dookólna,
 obejmująca pełny kąt $360^\circ$ wokół robota.
 
-Typowe rozwiązania mają swoje wady. Obrotowy skaner laserowy jest drogi
-i~nie rozpoznaje, czym jest wykryty obiekt. Kamera z~obiektywem typu
+Typowe rozwiązania mają swoje wady. Obrotowy skaner laserowy
+mierzy odległości, ale nie rozpoznaje, czym jest wykryty obiekt. Kamera z~obiektywem typu
 rybie oko silnie zniekształca obraz. Kilka zwykłych kamer podłączonych
 do jednego komputera wymaga z~kolei, by komputer ten jednocześnie
 odbierał i~analizował kilka strumieni wideo.
@@ -37,11 +37,12 @@ robota jedynie łączy wyniki z~poszczególnych kamer.
 
 Celem pracy było zbudowanie dookólnego systemu detekcji
 i~klasyfikacji obiektów, złożonego z~kilku kamer opartych na
-mikrokontrolerach ESP32 i~wykorzystującego sieć FOMO. Wymagało to
+mikrokontrolerach ESP32 i~wykorzystującego sieć FOMO
+(ang.~\textit{Faster Objects, More Objects}). Wymagało to
 opracowania procedury kalibracji systemu wielokamerowego oraz
 algorytmu fuzji danych o~położeniu obiektów zwracanych przez
 poszczególne kamery. Wyniki działania systemu miały być dostępne jako
-komunikaty środowiska ROS~2.
+komunikaty środowiska ROS~2 (ang.~\textit{Robot Operating System}).
 
 Rozważano płytkę z~mikrokontrolerem pośredniczącym w~komunikacji między
 kamerami a~komputerem, ale ostatecznie węzły przesyłają wyniki

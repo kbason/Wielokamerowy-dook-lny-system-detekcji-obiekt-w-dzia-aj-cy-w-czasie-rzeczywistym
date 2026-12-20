@@ -37,7 +37,7 @@ Testy pokazały też, co w~praktyce ogranicza możliwości systemu:
         fałszywy obiekt pojawiał się w~21\,\% cykli fuzji. Prawie
         wszystkie te detekcje wywołał jeden przedmiot. Ocena na zdjęciach
         podobnych do uczących nie wystarcza więc do przewidzenia, jak
-        model zachowa się w~rzeczywistym użyciu.
+        model zachowa się w~praktyce.
 \end{itemize}
 
 W~oprogramowaniu węzła największe znaczenie miały zmiany niezwiązane
@@ -60,12 +60,14 @@ Nie wszystkie założenia udało się zrealizować w~pełni:
   \item Model działał wyraźnie gorzej w~jasnym pomieszczeniu
         (\ref{subsec:oswietlenie}) [TODO: skuteczność przy świetle
         dziennym].
+  \item Nie sprawdzono obciążenia komputera, kosztu węzła ani pracy
+        systemu po trwałym wyłączeniu jednego z~węzłów.
 \end{itemize}
 
 Tanie mikrokontrolery z~kamerami pozwalają zatem zbudować dookólny system
 detekcji działający w~czasie rzeczywistym, ale w~obecnej postaci nadaje
 się on do wykrywania jednego, znanego obiektu z~niewielkiej odległości
-i~w~otoczeniu zbliżonym do tego, w~którym zebrano zbiór danych.
+i~w~otoczeniu podobnym do tego ze zbioru danych.
 
 % ---------------------------------------------------------------------
 \section{Kierunki dalszego rozwoju}
@@ -74,8 +76,8 @@ i~w~otoczeniu zbliżonym do tego, w~którym zebrano zbiór danych.
 W~pierwszej kolejności należałoby rozszerzyć zbiór danych. Powinien on
 obejmować zdjęcia ze wszystkich sześciu kamer, z~jasnych pomieszczeń
 i~z~różnych otoczeń, a~także zdjęcia przedmiotów, które model myli
-z~pojemnikiem. Przy okazji można dodać kolejne klasy obiektów. Taka
-zmiana wymaga tylko ponownego treningu modelu.
+z~pojemnikiem. Można też dodać kolejne klasy obiektów. Wymaga to
+tylko ponownego treningu.
 
 Opóźnienie można zmniejszyć, przyspieszając pracę kamery. Sensor
 rozpoczyna obecnie nową klatkę co ok.~95~ms, a~wiek klatki odpowiada
@@ -85,7 +87,7 @@ i~powtórzenia pomiarów. Kolejnym krokiem byłoby przyspieszenie samej
 sieci. Należałoby zacząć od zmierzenia czasu poszczególnych warstw,
 a~następnie sprawdzić wersję TensorFlow Lite Micro przygotowaną przez
 firmę Espressif. Drugi rdzeń procesora mógłby przygotowywać kolejną
-klatkę w~czasie wykonywania sieci.
+klatkę w~trakcie obliczeń.
 
 Zasięg i~dokładność kątową poprawiłoby zwiększenie rozdzielczości wejścia
 modelu, kosztem dłuższych obliczeń i~większej areny.
@@ -102,7 +104,6 @@ z~miejscem na własne źródło energii: połączone szeregowo ogniwa
 o~napięciu 3,7~V i~przetwornicę obniżającą napięcie
 (ang.~\textit{step-down}) do 5~V.
 
-Kolejne możliwości to śledzenie obiektów w~czasie, które wygładziłoby
-skokowe zmiany kierunku, oraz szacowanie odległości. To drugie
-wymagałoby innego modelu, ponieważ FOMO nie wyznacza rozmiaru obiektu
-(\ref{subsec:fomo}).
+Kolejne możliwości to śledzenie obiektów w~czasie oraz szacowanie
+odległości, które wymagałoby innego modelu, bo FOMO nie wyznacza rozmiaru
+obiektu (\ref{subsec:fomo}).

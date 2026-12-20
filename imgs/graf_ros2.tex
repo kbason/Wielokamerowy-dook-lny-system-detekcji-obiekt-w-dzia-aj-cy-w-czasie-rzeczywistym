@@ -31,13 +31,13 @@
 \draw[thick,black!60] (c0.east -| zb) -- (c5.east -| zb);
 
 % ---------------- węzeł fomo_fusion ----------------
-\node[blok] (odb) at (4.7,1.05) {odbiór pakietów\\[-1pt]\scriptsize co 5~ms};
+\node[blok] (odb) at (5.0,1.05) {odbiór pakietów\\[-1pt]\scriptsize co 5~ms};
 \node[blok,below=0.75cm of odb] (fuz) {fuzja detekcji\\[-1pt]\scriptsize 10~Hz};
 \draw[strz,akcent] (odb) -- (fuz);
 
 \draw[strz] (zb) -- ++(0.55,0) |- (odb.west);
 \node[opis,anchor=south] at ($(zb)+(0.27,0.05)$) {};
-\node[opis,anchor=north] at ($(zb)+(0.55,-0.08)$) {UDP,\\port 5005,\\Wi-Fi};
+\node[opis,anchor=north west] at ($(zb)+(0.1,-0.08)$) {UDP,\\port 5005,\\Wi-Fi};
 
 % parametry
 \node[draw=black!60,fill=black!4,align=center,font=\scriptsize,inner sep=3pt,
@@ -46,8 +46,8 @@
 
 % odometria (opcjonalna)
 \node[draw=black!50,dashed,rounded corners=7pt,align=center,font=\scriptsize,
-      inner sep=3pt,below=0.7cm of fuz] (odom) {temat odometrii\\(opcjonalny, $\omega$)};
-\draw[->,dashed,black!60] (odom) -- (fuz);
+      inner sep=3pt,below=0.7cm of fuz,xshift=-0.75cm] (odom) {temat odometrii\\(opcjonalny, $\omega$)};
+\draw[->,dashed,black!60] (odom.north) -- (odom.north |- fuz.south);
 
 % ---------------- tematy ----------------
 \node[temat,right=2.0cm of odb] (t1)
@@ -68,7 +68,7 @@
 % obrys węzła ROS 2 i kontenera
 \begin{scope}[on background layer]
   \node[draw=akcent,rounded corners=4pt,inner sep=6pt,fit=(odb)(fuz),
-        label={[font=\scriptsize\ttfamily,text=akcent,anchor=north east]south east:fomo\_fusion}] (wez) {};
+        label={[font=\scriptsize\ttfamily,text=akcent,anchor=north east,xshift=2pt]south east:fomo\_fusion}] (wez) {};
   \node[draw=black!50,dashed,rounded corners=5pt,inner sep=8pt,
         fit=(wez)(yaml)(odom)(t1)(t3)(rviz),
         label={[font=\scriptsize,anchor=north east]north east:kontener Docker, ROS~2 Jazzy}] {};
