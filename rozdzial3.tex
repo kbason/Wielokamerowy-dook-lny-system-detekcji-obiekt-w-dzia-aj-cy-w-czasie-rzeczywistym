@@ -250,8 +250,7 @@ bezpośrednio z~wbudowanym kontrolerem USB Serial/JTAG układu
 węzła, ale zrezygnowano z~tego ze względu na czas i~koszt, a~gotowe
 moduły spełniały wymagania.
 
-[TODO: pobór prądu węzła – średni i~szczytowy przy nadawaniu Wi-Fi.]
-Sposób zasilania węzłów opisano w~podrozdziale~\ref{sec:obudowa}.
+Sposób zasilania węzłów opisano w~podrozdziale~\ref{subsec:zasilanie}.
 
 \begin{figure}[htbp]
   \centering
@@ -392,8 +391,17 @@ obrysów. Druk trwa ok.~6~h, a~wydruk waży ok.~300~g.
 
 \subsection{Zasilanie}
 \label{subsec:zasilanie}
-[TODO: schemat zasilania, płytka rozdzielacza, bilans prądowy
-sześciu węzłów.]
+Podczas uruchamiania systemu, zbierania danych i~testów węzły zasilano
+z~jednego powerbanku o~pojemności 20\,000~mAh. Jego wyjście połączono
+z~uniwersalną płytką prototypową do montażu przewlekanego (THT,
+ang.~\textit{through-hole technology}), na której wykonano dwie szyny:
+5~V i~masy (GND). Do szyn przylutowano przewody zakończone złączami
+szpilkowymi (\textit{goldpin}), doprowadzone osobno do każdej płytki
+ESP32-S3. Węzły są więc zasilane równolegle i~odłączenie jednego z~nich
+nie przerywa zasilania pozostałych.
+
+Takie rozwiązanie przyjęto na czas budowy i~testów prototypu. Docelowy
+sposób zasilania zaproponowano w~podrozdziale~\ref{sec:rozwoj}.
 
 % \begin{figure}[htbp]
 %   \centering
