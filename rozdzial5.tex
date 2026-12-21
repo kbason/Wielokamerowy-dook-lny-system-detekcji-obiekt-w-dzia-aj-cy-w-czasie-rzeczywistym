@@ -29,9 +29,6 @@ pojemnika opisywano azymutem w~układzie robota
 (\ref{sec:kalibracja-zewn-fuzja}) i~odległością środka pojemnika od
 środka robota. Azymut odmierzano kątomierzem, a~odległość miarką.
 
-% TODO: zdjęcie stanowiska -> imgs/stanowisko.jpg i odwołanie w tekście
-[TODO: rys. zdjęcie stanowiska z~robotem i~pojemnikiem.]
-
 We wszystkich testach systemu używano tych samych ustawień: modelu FOMO
 z~siecią MobileNetV2 o~mnożniku szerokości 0,35 (int8), progu pewności
 0,5, zegara XCLK 24~MHz, progu asocjacji $\gamma = 20^\circ$, okna
@@ -113,8 +110,7 @@ dla każdej z~nich.
     Walidacyjny (int8)  & 78 & 59 & 2 & 0 & 0,967 & 1,000 & 0,983 \\
     Testowy (float32)   & 98 & 76 & 2 & 1 & 0,974 & 0,987 & 0,981 \\
     Testowy (int8)      & 98 & 75 & 2 & 1 & 0,974 & 0,987 & 0,980 \\
-    Nowe zdjęcia z~sześciu kamer (int8) & [TODO]
-    & \multicolumn{6}{c}{[TODO: zdjęcia spoza zbioru danych]} \\
+    Nowe, sześć kamer (int8) & 115 & 71 & 4 & 5 & 0,947 & 0,934 & 0,940 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -122,8 +118,11 @@ dla każdej z~nich.
 Wyniki te zawyżają rzeczywistą jakość modelu. Zbiór podzielono
 automatycznie, a~wszystkie zdjęcia wykonano jedną kamerą, w~tych samych
 pomieszczeniach (\ref{sec:zbior-trening}), więc zdjęcia testowe są
-podobne do uczących. [TODO: wynik na nowych zdjęciach ze wszystkich kamer
-i~porównanie ze zbiorem pierwotnym.]
+podobne do uczących. Dlatego model sprawdzono też na 115 nowych
+zdjęciach z~kamer wszystkich sześciu węzłów (76 z~pojemnikiem, 39 tła).
+Wersja int8 wykryła 71 z~76 pojemników, a~cztery fałszywe detekcje
+wystąpiły na zdjęciach tła. Miara $F_1$ spadła do 0,940, głównie przez
+niższą czułość. Wersja float32 uzyskała 0,928.
 
 \subsection{Zasoby modelu na węźle}
 
@@ -563,17 +562,22 @@ z~jasnych pomieszczeń jest kierunkiem dalszego rozwoju (\ref{sec:rozwoj}).
 \end{itemize}
 
 \subsection{Porównanie z~innymi rozwiązaniami}
+\label{subsec:porownanie}
 
 W~tab.~\ref{tab:porownanie} zestawiono system z~trzema innymi sposobami
 obserwacji otoczenia robota. Rozwiązania te służą do różnych zadań,
 dlatego porównano ich budowę i~rodzaj wyniku, a~podane liczby nie są
-bezpośrednio porównywalne.
+bezpośrednio porównywalne. Sześć węzłów, każdy z~płytką za 48~zł
+\cite{aliexpress_esp32s3_cam} i~kamerą za 50~zł \cite{amazon_ov5640_120},
+kosztuje 588~zł, nieco więcej niż skaner RPLIDAR~A1 (468~zł
+\cite{amazon_rplidar_a1}; ceny z~grudnia 2026~r., bez obudowy
+i~zasilania).
 
-\begin{table}[htbp]
+\begin{table}[!htb]
   \centering
   \caption{Porównanie z~innymi rozwiązaniami obejmującymi $360^\circ$
     wokół robota (opracowanie własne na podstawie
-    \cite{slamtec_a1,protasov_2021,lee_2024})}
+    \cite{slamtec_a1,protasov_2021,lee_2024,amazon_rplidar_a1,aliexpress_esp32s3_cam,amazon_ov5640_120})}
   \label{tab:porownanie}
   \footnotesize
   \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}
@@ -594,7 +598,7 @@ bezpośrednio porównywalne.
       & 33~ms na klatkę (założony limit) \\
     Zasięg & 1,4--1,6~m (pojemnik 10~cm) & 12~m & -- & -- \\
     Rozdzielczość kątowa & 5--7$^\circ$ & $\leq 1^\circ$ & -- & -- \\
-    Koszt & [TODO: koszt węzła i~całego systemu] & [TODO: cena]
+    Koszt & 98~zł za węzeł, 588~zł za sześć & 468~zł
       & -- & -- \\
     \bottomrule
   \end{tabularx}

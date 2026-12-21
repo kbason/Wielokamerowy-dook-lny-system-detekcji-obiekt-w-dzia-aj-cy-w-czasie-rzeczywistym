@@ -35,9 +35,9 @@ Testy pokazały też, co w~praktyce ogranicza możliwości systemu:
         Przetwarzanie obrazu na węzłach sprawiło, że łączność
         bezprzewodowa nie była wąskim gardłem.
   \item \textbf{Jakość detekcji ogranicza zbiór danych.} Model uzyskał
-        w~Edge Impulse miarę $F_1$ równą 0,98, a~mimo to w~nowym otoczeniu
-        fałszywy obiekt pojawiał się w~21\,\% cykli fuzji. Prawie
-        wszystkie te detekcje wywołał jeden przedmiot. Ocena na zdjęciach
+        w~Edge Impulse miarę $F_1$ równą 0,98 (0,94 na nowych zdjęciach
+        z~sześciu kamer), a~mimo to w~nowym otoczeniu fałszywy obiekt
+        pojawiał się w~21\,\% cykli fuzji. Ocena na zdjęciach
         podobnych do uczących nie wystarcza więc do przewidzenia, jak
         model zachowa się w~praktyce.
 \end{itemize}
@@ -63,7 +63,6 @@ Nie wszystkie założenia udało się zrealizować w~pełni:
         pomieszczeniu. W~teście przy świetle dziennym skuteczność nie
         spadła, ale wpływu jasności sceny nie zmierzono systematycznie
         (\ref{subsec:oswietlenie}).
-  \item Nie określono kosztu węzła i~całego systemu.
 \end{itemize}
 
 Tanie mikrokontrolery z~kamerami pozwalają zatem zbudować dookólny system

@@ -249,7 +249,10 @@ bezpośrednio z~wbudowanym kontrolerem USB Serial/JTAG układu
 \cite{espressif_idf}. Przez oba można wgrywać program i~zasilać płytkę
 (rys.~\ref{fig:wezel}). Rozważano zaprojektowanie własnej płytki
 węzła, ale zrezygnowano z~tego ze względu na czas i~koszt, a~gotowe
-moduły spełniały wymagania.
+moduły spełniały wymagania. Płytki kupiono w~sklepie Amazon ze względu na
+krótszy czas dostawy, ale koszt systemu (\ref{subsec:porownanie})
+podano dla tańszej oferty płytki tego samego typu
+w~serwisie AliExpress \cite{aliexpress_esp32s3_cam}.
 
 Sposób zasilania węzłów opisano w~podrozdziale~\ref{subsec:zasilanie}.
 
@@ -392,7 +395,26 @@ modeling}) na drukarce Bambu Lab P2S z~filamentu
 PETG (dysza 0,4~mm, warstwa 0,2~mm, 2~obrysy, wypełnienie 15\,\%
 o~wzorze siatki). Składa się z~podstawy oraz pokrywy mocowanej na
 śrubach. Ścianki są tak cienkie, że składają się praktycznie z~samych
-obrysów. Druk trwa ok.~6~h, a~wydruk waży ok.~300~g.
+obrysów. Druk trwa ok.~6~h, a~wydruk waży ok.~300~g. Obudowę zamontowaną na robocie
+pokazano na rys.~\ref{fig:jetbot-zamontowany}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[b]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{imgs/jetbot_zamontowany_a.jpg}\\[2pt]
+    a)
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.485\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{imgs/jetbot_zamontowany_b.jpg}\\[2pt]
+    b)
+  \end{minipage}
+  \caption{System zamontowany na robocie JetBot: a),~b)~widok z~dwóch
+    stron. Obiektywy kamer wystają ze ścianek obudowy, a~pod nimi widać
+    szczeliny chłodzące (opracowanie własne)}
+  \label{fig:jetbot-zamontowany}
+\end{figure}
 % Tabela parametrów druku usunięta przy skracaniu (13.12) – dane w tekście.
 
 \subsection{Zasilanie}
@@ -408,13 +430,6 @@ nie przerywa zasilania pozostałych.
 
 Takie rozwiązanie przyjęto na czas budowy i~testów prototypu. Docelowy
 sposób zasilania zaproponowano w~podrozdziale~\ref{sec:rozwoj}.
-
-% \begin{figure}[htbp]
-%   \centering
-%   \includegraphics[width=0.7\textwidth]{imgs/jetbot_zamontowany.jpg}
-%   \caption{System zamontowany na robocie JetBot}
-%   \label{fig:jetbot-zamontowany}
-% \end{figure}
 
 % ---------------------------------------------------------------------
 \section{Komputer nadrzędny i~sieć}
