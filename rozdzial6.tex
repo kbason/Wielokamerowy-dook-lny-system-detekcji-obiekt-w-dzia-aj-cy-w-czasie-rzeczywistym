@@ -17,7 +17,9 @@ w~odległości 1~m został wykryty we wszystkich dwunastu sprawdzonych
 kierunkach. Kierunek wyznaczano z~błędem RMS $2{,}4^\circ$ i~największym
 błędem $4{,}6^\circ$. Sześć węzłów pracujących jednocześnie dostarczało
 8,8--9,1~klatki na sekundę, a~opóźnienie od wykonania zdjęcia do publikacji
-wyniku oszacowano na ok.~0,3~s. Wymagania dotyczące częstotliwości,
+wyniku oszacowano na ok.~0,3~s. Odłączenie jednego węzła nie zakłóciło
+pracy pozostałych, a~fuzja zajmowała mniej niż 1\,\% mocy procesora
+komputera. Wymagania dotyczące częstotliwości,
 opóźnienia i~dokładności (\ref{sec:wymagania}) zostały więc spełnione.
 
 Testy pokazały też, co w~praktyce ogranicza możliwości systemu:
@@ -57,11 +59,11 @@ Nie wszystkie założenia udało się zrealizować w~pełni:
         wykonano na nieruchomym robocie.
   \item Zasięg wykrywania pojemnika o~średnicy 10~cm wynosi tylko
         ok.~1,4--1,6~m.
-  \item Model działał wyraźnie gorzej w~jasnym pomieszczeniu
-        (\ref{subsec:oswietlenie}) [TODO: skuteczność przy świetle
-        dziennym].
-  \item Nie sprawdzono obciążenia komputera, kosztu węzła ani pracy
-        systemu po trwałym wyłączeniu jednego z~węzłów.
+  \item W~jednej z~obserwacji model działał wyraźnie gorzej w~jasnym
+        pomieszczeniu. W~teście przy świetle dziennym skuteczność nie
+        spadła, ale wpływu jasności sceny nie zmierzono systematycznie
+        (\ref{subsec:oswietlenie}).
+  \item Nie określono kosztu węzła i~całego systemu.
 \end{itemize}
 
 Tanie mikrokontrolery z~kamerami pozwalają zatem zbudować dookólny system

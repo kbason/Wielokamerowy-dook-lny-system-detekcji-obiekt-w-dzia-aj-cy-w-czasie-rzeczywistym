@@ -21,7 +21,10 @@ Testy wykonano na kompletnym systemie: sześć węzłów kamerowych w~obudowie
 na robocie JetBot wysyłało wyniki do komputera nadrzędnego, na którym
 działał węzeł ROS~2 (\ref{sec:ros2}). Robot stał nieruchomo na podłodze,
 a~obiektem był pojemnik opisany w~podrozdziale~\ref{sec:zbior-trening}.
-Pomiary przeprowadzono wieczorem, przy sztucznym oświetleniu. Położenie
+Pomiary przeprowadzono wieczorem, przy sztucznym oświetleniu. Wyjątkiem
+były test przy świetle dziennym (\ref{subsec:oswietlenie}) i~test
+z~odłączonym węzłem (\ref{subsec:szesc-wezlow}), wykonane w~dzień na tym
+samym stanowisku. Położenie
 pojemnika opisywano azymutem w~układzie robota
 (\ref{sec:kalibracja-zewn-fuzja}) i~odległością środka pojemnika od
 środka robota. Azymut odmierzano kątomierzem, a~odległość miarką.
@@ -206,13 +209,21 @@ pozostałych przypadków udział ten nie przekraczał 1\,\%.
 
 Po przeliczeniu położeń detekcji na kierunki w~pomieszczeniu okazało się,
 że 94\,\% z~nich wskazuje to samo miejsce. Źródłem była noga sofy, którą
-model rozpoznawał jako pojemnik [TODO: rys. zrzut z~podglądu kamery]. Ten
+model rozpoznawał jako pojemnik (rys.~\ref{fig:noga-sofy}). Ten
 sam przedmiot był wykrywany bardzo często przez cam2 i~cam3, rzadko przez
 cam0 i~cam1 i~prawie wcale przez cam4 i~cam5. Wynik działania modelu
 zależy więc nie tylko od przedmiotu, lecz także od kamery i~miejsca
 w~kadrze. Potwierdza to wniosek z~poprzedniej części: ocena w~Edge Impulse,
 z~dwiema fałszywymi detekcjami na 98~zdjęciach, nie oddaje zachowania
 modelu w~nowym otoczeniu.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.4\textwidth]{imgs/noga_sofy.png}
+  \caption{Fałszywa detekcja nogi sofy przy lewej krawędzi obrazu kamery
+    cam1. Model uznał ją za pojemnik z~pewnością 0,78 (opracowanie własne)}
+  \label{fig:noga-sofy}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \section{Dokładność kalibracji i~fuzji}
@@ -404,6 +415,7 @@ opóźnienie o~ok.~20~ms. Błąd ten jest wspólny dla wszystkich kamer i~nie
 wpływa na fuzję.
 
 \subsection{Praca sześciu węzłów jednocześnie}
+\label{subsec:szesc-wezlow}
 
 Wyniki dziesięciominutowego testu zestawiono
 w~tab.~\ref{tab:wydajnosc-system}. Pięć węzłów dostarczało 9,06~klatki na
@@ -443,6 +455,20 @@ danych z~co najmniej jednej kamery brakowało w~56 z~5984 cykli fuzji
 (0,9\,\%). Podczas najdłuższej przerwy, 542~ms w~nadawaniu
 cam1, pozostałe pięć kamer dostarczało wyniki bez zakłóceń, a~fuzja
 wykonywała kolejne cykle.
+
+W~osobnym, dwuminutowym teście po ok.~65~s odłączono węzeł cam0. Pozostałe
+kamery dostarczały dalej 8,95--8,97~klatki na sekundę, tyle samo co przed
+odłączeniem, a~fuzja wykonywała cykle co 100~ms bez przerw. Detekcje
+odłączonej kamery wypadają z~wyniku fuzji najpóźniej po czasie okna
+$T_w$, więc system działa dalej, ale w~części sektora cam0, której nie
+obejmują cam1 i~cam5, nie wykrywa obiektów.
+
+Obciążenie komputera nadrzędnego sprawdzono poleceniem
+\texttt{docker stats} podczas pracy wszystkich sześciu węzłów. Kontener
+z~węzłem fuzji zużywał 8,2--9,2\,\% czasu jednego wątku procesora, czyli
+mniej niż 1\,\% mocy całego procesora (12~wątków), i~ok.~111~MiB pamięci
+RAM. Wymaganie małego obciążenia komputera (\ref{sec:wymagania}) zostało
+więc spełnione.
 
 Opóźnienie ma znaczenie, gdy robot się obraca. Przy prędkości obrotu
 $30^\circ$/s w~ciągu 304~ms robot obróci się o~ok.~$9^\circ$, czyli
@@ -504,11 +530,17 @@ wyłącznie przy sztucznym oświetleniu (\ref{sec:zbior-trening}). Pojemnik
 zajmował ok.~10 pikseli szerokości, czyli jedną--dwie komórki siatki
 FOMO, co odpowiada odległości, na której przy sztucznym oświetleniu był
 wykrywany bezbłędnie. Wpływ mogło mieć też to, że zbiór zawiera zdjęcia
-JPEG, a~węzeł przetwarza obraz nieskompresowany. Douczenie modelu na
-zdjęciach z~jasnych pomieszczeń jest jednym z~kierunków dalszego rozwoju
-(\ref{sec:rozwoj}). [TODO: skuteczność na osiach sześciu kamer,
-1~m, przy świetle dziennym i~porównanie z~wynikiem 100\,\% przy świetle
-sztucznym.]
+JPEG, a~węzeł przetwarza obraz nieskompresowany. 
+
+W~dzień, przy wyłączonych lampach, powtórzono test na osiach sześciu
+kamer w~odległości 1~m. Pojemnik wykryto we wszystkich 300 cyklach fuzji,
+tak jak w~tych samych ustawieniach serii~2 przy świetle sztucznym.
+Wartość skuteczna błędu azymutu wyniosła $3{,}0^\circ$ wobec
+$1{,}7^\circ$. Fałszywy obiekt w~innym kierunku system zgłosił
+w~19\,\% cykli w~obu warunkach. Pogorszenia opisanego wyżej nie
+odtworzono, ale jasności klatek nie zapisywano, więc nie wiadomo, czy
+scena była równie jasna jak wtedy. Douczenie modelu na zdjęciach
+z~jasnych pomieszczeń jest kierunkiem dalszego rozwoju (\ref{sec:rozwoj}).
 
 \subsection{Pozostałe ograniczenia}
 
